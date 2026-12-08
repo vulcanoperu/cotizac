@@ -108,7 +108,10 @@ function refreshProductPaths(db: FakeDb) {
 
 export interface FakeDb {
   users: FakeUser[]
+  /** Correos con invitación (plan especial). */
   invited: string[]
+  /** Interruptor "solo con invitación" (private.signup_config.invite_only). Por defecto, registro abierto (D-30). */
+  inviteOnly: boolean
   profiles: Record<string, { full_name: string; onboarded_at: string | null }>
   companyId: string
   company: Row
@@ -145,6 +148,7 @@ export function createFakeDb(opts: { user?: FakeUser; empty?: boolean } = {}): F
   const db: FakeDb = {
     users: [user],
     invited: ['nuevo@correo.com'],
+    inviteOnly: false,
     profiles: { [user.id]: { full_name: user.fullName, onboarded_at: user.onboarded ? now() : null } },
     companyId,
     company: {
@@ -617,7 +621,7 @@ export async function installFakeSupabase(page: Page, db: FakeDb = createFakeDb(
     }
     if (path === '/auth/v1/signup') {
       const email = String(body.email).toLowerCase()
-      if (!db.invited.includes(email)) return json(route, 500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' })
+      if (db.inviteOnly && !db.invited.includes(email)) return json(route, 500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' })
       const meta = (body.data ?? {}) as { full_name?: string }
       const u: FakeUser = { id: uuid(), email, password: String(body.password), fullName: meta.full_name ?? '', onboarded: false }
       db.users.push(u)

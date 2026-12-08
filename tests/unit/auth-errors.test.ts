@@ -26,9 +26,9 @@ const input = { name: 'Ana', email: 'ana@correo.pe', password: 'clave1234' }
 describe('errores de acceso', () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it('registro sin invitación (500 "Database error saving new user") pide invitación, no culpa a la conexión', async () => {
+  it('registro rechazado por la base (500 "Database error saving new user", registro cerrado) lo explica, no culpa a la conexión', async () => {
     auth.signUp.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('Database error saving new user', 500) })
-    expect((await errorOf(signUp(input))).title).toBe('Necesitas una invitación')
+    expect((await errorOf(signUp(input))).title).toBe('El registro está cerrado por ahora')
   })
 
   it('si falla el envío del correo de confirmación lo dice', async () => {

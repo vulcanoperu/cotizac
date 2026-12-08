@@ -17,7 +17,7 @@ Tiempo estimado: 20 minutos.
 
 ## 2. Crear las tablas y la seguridad
 
-Hay nueve archivos de migración en `supabase/migrations/`. Aplícalos **en orden** (por la fecha del nombre) y **una sola vez** cada uno.
+Hay once archivos de migración en `supabase/migrations/`. Aplícalos **en orden** (por la fecha del nombre) y **una sola vez** cada uno.
 
 **Opción A: editor SQL (la más simple).**
 
@@ -31,6 +31,7 @@ Hay nueve archivos de migración en `supabase/migrations/`. Aplícalos **en orde
 8. Repite con `supabase/migrations/20261206000600_archive_quotations.sql` (archivar cotizaciones enviadas).
 9. Repite con `supabase/migrations/20261206000700_quotation_start_number.sql` (número inicial de la numeración).
 10. Repite con `supabase/migrations/20261207000000_delete_clients_products.sql` (eliminar clientes y productos que nunca se usaron).
+11. Repite con `supabase/migrations/20261208000000_open_signup.sql` (registro abierto: cualquiera crea su cuenta sola).
 
 Cuando se agregue una migración nueva, aplica solo esa: las anteriores ya están en tu proyecto.
 
@@ -74,15 +75,15 @@ En **Authentication › URL Configuration**:
 - **Site URL:** `http://localhost:5173` mientras pruebas. Cuando publiques, cambia esta dirección por la de tu dominio.
 - **Redirect URLs:** agrega `http://localhost:5173/**`.
 
-**No desactives** "Allow new users to sign up". El registro ya está cerrado por invitación desde la base de datos: un correo sin invitación no puede crear cuenta.
+**No desactives** "Allow new users to sign up". Desde la migración `20261208000000_open_signup.sql` el registro es **abierto** (D-30). Para volver a cerrarlo (solo con invitación), en el SQL Editor: `update private.signup_config set invite_only = true;` (y `false` para abrirlo otra vez).
 
 ### Correos (importante antes de invitar a personas reales)
 
 El correo que incluye Supabase sirve para pruebas, pero envía pocos mensajes por hora. Antes de la beta configura un SMTP propio en **Authentication › Emails › SMTP Settings** (por ejemplo Resend, Brevo o Amazon SES). Desde **Emails › Templates** puedes traducir los textos de los correos al español.
 
-## 5. Invitar a la primera persona (tú)
+## 5. Invitaciones (opcional)
 
-Durante la beta solo pueden registrarse los correos invitados. En **SQL Editor** ejecuta:
+El registro es abierto: no hace falta invitar a nadie. Las invitaciones sirven para dar **otro plan o más días de prueba** a un correo, o para dejar entrar a alguien si cerraste el registro. En **SQL Editor** ejecuta:
 
 ```sql
 insert into public.invitations (email, note)
@@ -91,7 +92,7 @@ values ('tu-correo@ejemplo.com', 'Dueño del proyecto');
 
 - El correo va en **minúsculas**.
 - La invitación vence en 30 días.
-- Al registrarse, la persona recibe 30 días de prueba del plan Básico.
+- Sin invitación, toda cuenta nueva recibe 30 días de prueba del plan Básico (se cambia en `private.signup_config`).
 
 Para cambiar estos valores:
 
@@ -111,7 +112,9 @@ Luego, en la app:
 2. Pega el *Client ID* y el *Client Secret* **en el panel de Supabase**, no en el proyecto.
 3. En `.env.local` agrega `VITE_GOOGLE_AUTH_ENABLED=true`.
 
-Con Google también se exige invitación. Si el correo de Google no está invitado, la pantalla de ingreso lo explica.
+Con Google se aplican las mismas reglas: registro abierto o, si lo cerraste, solo con invitación (la pantalla de ingreso lo explica).
+
+Para que **cualquier persona** pueda entrar con Google, publica la app en Google Auth Platform › **Público** › **Publicar app**. Google pide antes, en **Información de la marca**, la página principal (`https://cotizac.vercel.app`), la Política de Privacidad (`/privacidad`), las Condiciones (`/terminos`) y el dominio autorizado (`cotizac.vercel.app`). En Vercel, la variable `VITE_GOOGLE_AUTH_ENABLED` debe ser `true` (y volver a publicar).
 
 ## 7. (Opcional) Datos automáticos por RUC y DNI
 
@@ -139,9 +142,9 @@ La función solo responde a usuarios con sesión, así nadie ajeno gasta tus con
 ## 8. Comprobar que todo funciona
 
 - [ ] La app ya no muestra "Falta conectar la base de datos".
-- [ ] Puedes crear tu cuenta con el correo invitado y te llega el correo de confirmación.
+- [ ] Puedes crear tu cuenta y te llega el correo de confirmación.
 - [ ] Al abrir el enlace llegas a "¡Bienvenido a Cotiza!".
-- [ ] Un correo **no** invitado ve "Necesitas una invitación".
+- [ ] (Solo si cerraste el registro) Un correo **no** invitado ve "El registro está cerrado por ahora".
 - [ ] Puedes registrar un cliente y un producto, emitir una cotización (COT-0001) y descargar el PDF.
 - [ ] El inicio muestra cuántos clientes, productos y cotizaciones tienes.
 - [ ] (Si hiciste el paso 7) Al escribir un RUC o DNI en "Agregar cliente" se cargan sus datos.

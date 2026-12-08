@@ -36,8 +36,8 @@ export async function signIn(email: string, password: string): Promise<void> {
 }
 
 /**
- * Crea la cuenta. Durante la beta la base de datos exige una invitación para
- * el correo: si no la hay, Supabase rechaza el registro (error 500 genérico).
+ * Crea la cuenta. El registro es abierto (D-30); si el administrador lo cierra
+ * ("solo con invitación"), la base rechaza los correos sin invitación (error 500 genérico).
  */
 export async function signUp(input: { name: string; email: string; password: string }): Promise<void> {
   const { error } = await getSupabase().auth.signUp({
@@ -57,15 +57,18 @@ export async function signUp(input: { name: string; email: string; password: str
   if (/sending confirmation email/i.test(error.message)) {
     throw new AppError('unknown', 'No pudimos enviarte el correo', 'Tu cuenta no se creó. Vuelve a intentarlo en unos minutos.')
   }
-  // Supabase responde "Database error saving new user" (500) cuando la base rechaza el alta: sin invitación.
-  if (/database error/i.test(error.message) || error.code === 'unexpected_failure') {
-    throw new AppError(
-      'forbidden',
-      'Necesitas una invitación',
-      'Cotiza está en beta y solo pueden registrarse los correos invitados. Si te invitaron, revisa que el correo sea el mismo.',
-    )
-  }
+  // Supabase responde "Database error saving new user" (500) cuando la base rechaza el alta (registro cerrado).
+  if (/database error/i.test(error.message) || error.code === 'unexpected_failure') throw registrationClosed()
   throw error
+}
+
+/** El administrador cerró el registro (solo con invitación) y este correo no tiene una. */
+function registrationClosed(): AppError {
+  return new AppError(
+    'forbidden',
+    'El registro está cerrado por ahora',
+    'En este momento solo pueden crear una cuenta las personas invitadas. Si te invitaron, revisa que el correo sea el mismo.',
+  )
 }
 
 export async function resendSignupEmail(email: string): Promise<void> {
@@ -109,8 +112,6 @@ export function authErrorFromUrl(): AppError | null {
   const params = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search)
   const description = params.get('error_description')
   if (!description) return null
-  if (/database error/i.test(description)) {
-    return new AppError('forbidden', 'Necesitas una invitación', 'Cotiza está en beta y solo pueden registrarse los correos invitados.')
-  }
+  if (/database error/i.test(description)) return registrationClosed()
   return new AppError('unknown', 'No pudimos ingresar', 'Vuelve a intentarlo. Si continúa, ingresa con tu correo y contraseña.')
 }

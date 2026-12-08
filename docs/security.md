@@ -3,7 +3,7 @@
 ## Estado en la Fase 3 (2026-12-06)
 
 - **Autenticación real con Supabase Auth.** La sesión la guarda supabase-js (`cotiza.auth`). Al cambiar de usuario o cerrar sesión se vacían la caché de datos y el borrador local.
-- **Registro solo con invitación**: lo hace cumplir la base de datos (trigger en `auth.users`), no el frontend.
+- **Registro**: abierto desde D-30; si se cierra (`private.signup_config.invite_only`), la base de datos exige invitación (trigger en `auth.users`), no el frontend. `private.signup_config` no es accesible desde la app (sin permisos para anon/authenticated).
 - **RLS en las 14 tablas**, privilegios revocados y concedidos por columna, RPC `SECURITY DEFINER` con `search_path = ''` y funciones internas en el esquema `private` (no expuesto).
 - **Verificado con PGlite** (`tests/db/security.test.ts`): aislamiento entre empresas y privilegios. Ver el punto 7 del plan.
 - Logotipos en el bucket **privado** `logos`, solo lectura y alta por miembros, sin modificación ni borrado.

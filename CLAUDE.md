@@ -8,7 +8,8 @@ Reglas permanentes del proyecto. Léelas antes de cambiar código.
 - **Ya no existe el modo demostración.** `src/services/api.ts` usa Supabase (RLS + RPC). Migraciones en `supabase/migrations/`.
 - El proyecto Supabase lo crea **el usuario** con su cuenta ([docs/supabase-setup.md](docs/supabase-setup.md)). Sin `.env.local`, la app muestra "Falta conectar la base de datos".
 - Proyecto Supabase real creado por el usuario (2026-12-06); `.env.local` ya existe. Las migraciones nuevas las aplica **el usuario** en el SQL Editor; la Edge Function `consulta-documento` (RUC/DNI vía Decolecta) la publica él.
-- Registro **solo con invitación** (tabla `invitations`, validada por trigger en `auth.users`).
+- Registro **abierto** desde 2026-12-08 (D-30, migración `20261208000000_open_signup.sql`): cualquiera crea su cuenta (correo o Google) con 30 días de prueba del plan Básico. Las invitaciones (`invitations`) dan otro plan o más días; `private.signup_config.invite_only = true` vuelve a cerrar el registro. Lo decide el trigger en `auth.users`, no el frontend.
+- App publicada en Vercel (`https://cotizac.vercel.app`, repo `vulcanoperu/cotizac`, rama `main`). Páginas públicas `/privacidad` y `/terminos` (D-31; datos en `src/features/legal/legalInfo.ts`).
 - Roadmap y decisiones: [docs/roadmap.md](docs/roadmap.md).
 
 ## Comandos

@@ -30,7 +30,7 @@ function emailLink(path: string, user: FakeUser, type: 'signup' | 'recovery') {
   return `${path}#${hash.toString()}`
 }
 
-test('crear cuenta con invitación → verificar correo → el enlace abre la configuración inicial', async ({ page }) => {
+test('crear cuenta (registro abierto) → verificar correo → el enlace abre la configuración inicial', async ({ page }) => {
   const db = await fresh(page, '/login')
   await page.getByRole('link', { name: 'Crear cuenta' }).click()
   await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible()
@@ -73,14 +73,26 @@ test('crear cuenta con invitación → verificar correo → el enlace abre la co
   await expect(page.getByLabel('¿Cómo te gustaría que te llamemos?')).toHaveValue('Joel Quispe')
 })
 
-test('sin invitación no se puede crear una cuenta', async ({ page }) => {
-  await fresh(page, '/registro')
+test('cualquiera puede crear su cuenta sin invitación', async ({ page }) => {
+  const db = await fresh(page, '/registro')
+  await page.getByLabel('Nombre completo').fill('Persona Nueva')
+  await page.getByLabel('Correo electrónico').fill('otro@gmail.com')
+  await page.getByLabel('Contraseña', { exact: true }).fill('clave1234')
+  await page.getByLabel('Confirmar contraseña', { exact: true }).fill('clave1234')
+  await page.getByRole('button', { name: 'Crear cuenta' }).click()
+  await expect(page.getByRole('heading', { name: 'Verifica tu correo' })).toBeVisible()
+  expect(db.users.some((u) => u.email === 'otro@gmail.com')).toBe(true)
+})
+
+test('si el registro se cierra (solo con invitación), lo explica sin culpar a la conexión', async ({ page }) => {
+  const db = await fresh(page, '/registro')
+  db.inviteOnly = true
   await page.getByLabel('Nombre completo').fill('Persona Sin Invitación')
   await page.getByLabel('Correo electrónico').fill('otro@correo.com')
   await page.getByLabel('Contraseña', { exact: true }).fill('clave1234')
   await page.getByLabel('Confirmar contraseña', { exact: true }).fill('clave1234')
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Necesitas una invitación' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'El registro está cerrado por ahora' })).toBeVisible()
   await expect(page).toHaveURL(/\/registro$/)
 })
 

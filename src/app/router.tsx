@@ -26,6 +26,9 @@ export const router = createBrowserRouter([
       { path: '/recuperar', lazy: page(() => import('@/features/auth/RecoverPage')) },
       { path: '/nueva-contrasena', lazy: page(() => import('@/features/auth/NewPasswordPage')) },
       { path: '/bienvenida', lazy: page(() => import('@/features/onboarding/OnboardingPage')) },
+      // Páginas públicas (sin iniciar sesión): las revisa Google para el acceso con Google (D-31).
+      { path: '/privacidad', lazy: page(() => import('@/features/legal/PrivacyPage')) },
+      { path: '/terminos', lazy: page(() => import('@/features/legal/TermsPage')) },
       {
         path: '/',
         lazy: async () => ({ Component: (await import('./layouts/AppLayout')).AppLayout }),

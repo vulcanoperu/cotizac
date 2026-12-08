@@ -6,6 +6,8 @@ const LINKS = [
   { to: '/ayuda', label: 'Ayuda' },
   { to: '/configuracion', label: 'Configuración' },
   { to: '/mi-plan', label: 'Mi plan' },
+  { to: '/privacidad', label: 'Privacidad' },
+  { to: '/terminos', label: 'Condiciones' },
 ]
 
 /**

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { BackdropWaves } from '@/components/illustrations/BackdropWaves'
 import { pageVariants } from '@/components/motion/tokens'
 import { BrandMark } from '@/components/navigation/BrandMark'
+import { LegalLinks } from '@/features/legal/LegalLayout'
 
 interface AuthShellProps {
   /** Ilustración que "asoma" sobre la tarjeta */
@@ -36,6 +37,7 @@ export function AuthShell({ art, title, subtitle, children, below }: AuthShellPr
             <div className="mt-6">{children}</div>
           </section>
           {below}
+          <LegalLinks className="mt-4" />
         </div>
       </m.main>
     </div>

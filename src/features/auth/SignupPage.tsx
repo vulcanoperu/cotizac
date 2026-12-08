@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Mail, User } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, Link } from 'react-router'
 import { TextField } from '@/components/forms/Field'
 import { NewAccountArt } from '@/components/illustrations/AuthIllustrations'
 import { Button } from '@/components/ui/Button'
@@ -64,7 +64,7 @@ export default function SignupPage() {
           autoComplete="email"
           inputMode="email"
           placeholder="nombre@correo.com"
-          hint="Durante la beta, usa el correo en el que recibiste tu invitación."
+          hint="Te enviaremos un enlace para confirmarlo."
           leading={<Mail className="size-5" aria-hidden="true" />}
           error={errors.email?.message}
           {...register('email')}
@@ -91,6 +91,18 @@ export default function SignupPage() {
 
       <OrDivider />
       <GoogleButton />
+
+      <p className="mt-4 text-center text-sm text-ink-2">
+        Al crear tu cuenta aceptas las{' '}
+        <Link to="/terminos" className="font-semibold text-primary underline underline-offset-2">
+          Condiciones del servicio
+        </Link>{' '}
+        y la{' '}
+        <Link to="/privacidad" className="font-semibold text-primary underline underline-offset-2">
+          Política de Privacidad
+        </Link>
+        .
+      </p>
 
       <AuthFooter>
         ¿Ya tienes cuenta? <TextLink to="/login">Iniciar sesión</TextLink>

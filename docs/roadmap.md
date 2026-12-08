@@ -287,6 +287,10 @@ El usuario aprobó el prototipo y pidió quitar los datos de prueba y conectar l
   - Pendiente (decisión del usuario): mover el proyecto a una región más cercana (São Paulo, sa-east-1) reduciría cada consulta a ~60–90 ms; exige crear un proyecto nuevo y migrar los datos.
 - **Reiniciar una cuenta de prueba:** `supabase/scripts/reset_account.sql` (manual, no es migración; probado en `tests/db/reset-account.test.ts`).
 
+- **D-30 Registro abierto** (pedido del usuario, 2026-12-08; reemplaza el "solo con invitación" de la beta). Cualquiera crea su cuenta sola (correo y contraseña o Google) y empieza con 30 días de prueba del plan Básico. Migración `20261208000000_open_signup.sql` (re-ejecutable, no borra datos): `private.signup_config` (sin permisos para la app) con `invite_only` (interruptor para volver a cerrar), plan y días por defecto; `private.handle_new_user` usa la invitación vigente si existe (plan y días especiales, queda usada). Si el registro está cerrado y no hay invitación, la app dice "El registro está cerrado por ahora". Pruebas en `tests/db/security.test.ts` y `rerun-migrations.test.ts`.
+- **D-31 Privacidad y Condiciones** (2026-12-08): páginas públicas `/privacidad` y `/terminos` (sin iniciar sesión), necesarias para publicar el acceso con Google. Texto base en español sencillo según la Ley N.° 29733; **no reemplaza la revisión de un abogado**. Datos editables (responsable, correo de contacto, fecha) en `src/features/legal/legalInfo.ts`. Enlaces en todas las pantallas de acceso, en el registro ("Al crear tu cuenta aceptas…") y en el pie de la app.
+- **Publicación** (2026-12-08): Vercel (`vercel.json`: SPA, caché de `/assets`, encabezados de seguridad), proyecto `cotizac`, conectado al repositorio `vulcanoperu/cotizac` (rama `main`): cada push publica. Variables `VITE_*` en el panel de Vercel (Production).
+
 ## Siguientes pasos
 
 1. **Usuario:** seguir [docs/supabase-setup.md](supabase-setup.md):

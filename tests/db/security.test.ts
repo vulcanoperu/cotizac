@@ -46,14 +46,55 @@ beforeAll(async () => {
   })
 })
 
-describe('registro solo con invitación', () => {
-  it('rechaza un correo sin invitación', async () => {
-    expect(await pgError(db.admin(`insert into auth.users (email) values ('intruso@correo.pe')`))).toContain('invitation_required')
+describe('registro abierto (D-30) y por invitación', () => {
+  const subscriptionOf = async (email: string) => {
+    const [s] = await db.admin<{ plan_code: string; status: string; days: number }>(
+      `select s.plan_code, s.status, round(extract(epoch from s.current_period_end - s.current_period_start) / 86400) as days
+       from auth.users u join company_members m on m.user_id = u.id join subscriptions s on s.company_id = m.company_id
+       where u.email = $1`,
+      [email],
+    )
+    return s && { ...s, days: Number(s.days) }
+  }
+
+  it('sin invitación, cualquiera se registra y empieza con 30 días de prueba del plan Básico', async () => {
+    await db.admin(`insert into auth.users (email, raw_user_meta_data) values ('nuevo@gmail.com', '{"name": "Luis Paz"}')`)
+    expect(await subscriptionOf('nuevo@gmail.com')).toEqual({ plan_code: 'basic', status: 'trial', days: 30 })
+    const [p] = await db.admin<{ full_name: string }>(`select p.full_name from profiles p join auth.users u on u.id = p.id where u.email = 'nuevo@gmail.com'`)
+    expect(p!.full_name).toBe('Luis Paz')
   })
 
-  it('rechaza una invitación vencida', async () => {
-    await db.admin(`insert into invitations (email, expires_at) values ('tarde@correo.pe', now() - interval '1 day')`)
-    expect(await pgError(db.admin(`insert into auth.users (email) values ('tarde@correo.pe')`))).toContain('invitation_required')
+  it('una invitación vigente da su plan y sus días de prueba, y queda usada', async () => {
+    await db.admin(`insert into invitations (email, plan_code, trial_days) values ('especial@negocio.pe', 'pro', 60)`)
+    await db.admin(`insert into auth.users (email) values ('especial@negocio.pe')`)
+    expect(await subscriptionOf('especial@negocio.pe')).toEqual({ plan_code: 'pro', status: 'trial', days: 60 })
+    const [inv] = await db.admin<{ used_at: string | null }>(`select used_at from invitations where email = 'especial@negocio.pe'`)
+    expect(inv!.used_at).not.toBeNull()
+  })
+
+  it('una invitación vencida no se usa: se registra con lo normal', async () => {
+    await db.admin(`insert into invitations (email, plan_code, expires_at) values ('vencida@negocio.pe', 'pro', now() - interval '1 day')`)
+    await db.admin(`insert into auth.users (email) values ('vencida@negocio.pe')`)
+    expect(await subscriptionOf('vencida@negocio.pe')).toMatchObject({ plan_code: 'basic', days: 30 })
+  })
+
+  it('con el interruptor "solo con invitación" vuelve a exigir una invitación vigente', async () => {
+    await db.admin(`update private.signup_config set invite_only = true`)
+    try {
+      expect(await pgError(db.admin(`insert into auth.users (email) values ('intruso@correo.pe')`))).toContain('invitation_required')
+      await db.admin(`insert into invitations (email, expires_at) values ('tarde@correo.pe', now() - interval '1 day')`)
+      expect(await pgError(db.admin(`insert into auth.users (email) values ('tarde@correo.pe')`))).toContain('invitation_required')
+      // La invitación de Ana ya se usó: no sirve dos veces.
+      expect(await pgError(db.admin(`insert into auth.users (email) values ('ana@negocio-a.pe')`))).toContain('invitation_required')
+    } finally {
+      await db.admin(`update private.signup_config set invite_only = false`)
+    }
+  })
+
+  it('nadie desde la app puede ver ni cambiar el interruptor', async () => {
+    expect(await pgError(db.as(A.userId, () => db.pg.query(`select * from private.signup_config`)))).toMatch(/permission denied/)
+    expect(await pgError(db.as(A.userId, () => db.pg.query(`update private.signup_config set invite_only = true`)))).toMatch(/permission denied/)
+    expect(await pgError(db.as(null, () => db.pg.query(`select * from private.signup_config`)))).toMatch(/permission denied/)
   })
 
   it('crea perfil, empresa, configuración, prueba gratuita y marca la invitación como usada', async () => {
@@ -68,10 +109,6 @@ describe('registro solo con invitación', () => {
     const [inv] = await db.admin<{ used_by: string }>(`select used_by from invitations where email = 'ana@negocio-a.pe'`)
     expect(inv!.used_by).toBe(A.userId)
     expect(await db.admin(`select 1 from company_settings where company_id = $1`, [A.companyId])).toHaveLength(1)
-  })
-
-  it('una invitación no sirve dos veces', async () => {
-    expect(await pgError(db.admin(`insert into auth.users (email) values ('ana@negocio-a.pe')`))).toContain('invitation_required')
   })
 })
 

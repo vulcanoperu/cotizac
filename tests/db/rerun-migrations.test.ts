@@ -31,4 +31,12 @@ describe('volver a ejecutar migraciones', () => {
     // Las funciones siguen validando como antes.
     expect(await pgError(db.as(A.userId, () => db.pg.query(`select set_quotation_start_number(0)`)))).toContain('invalid_start_number')
   })
+
+  it('el registro abierto (D-30) dos veces seguidas conserva el interruptor elegido', async () => {
+    const db = await createTestDb()
+    await db.admin(`update private.signup_config set invite_only = true`)
+    await db.pg.exec(sql('20261208000000_open_signup.sql'))
+    const [cfg] = await db.admin<{ invite_only: boolean; n: number }>(`select bool_and(invite_only) as invite_only, count(*)::int as n from private.signup_config`)
+    expect(cfg).toEqual({ invite_only: true, n: 1 })
+  })
 })
