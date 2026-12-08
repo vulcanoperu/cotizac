@@ -1,0 +1,47 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type ThemePref = 'light' | 'dark' | 'system'
+
+interface PreferencesState {
+  theme: ThemePref
+  largeText: boolean
+  reduceMotion: boolean
+  celebratedFirstQuote: boolean
+  effects3d: boolean
+  /** Sonidos en las interacciones (por defecto, sí) */
+  sounds: boolean
+  setSounds: (v: boolean) => void
+  setTheme: (t: ThemePref) => void
+  setEffects3d: (v: boolean) => void
+  setLargeText: (v: boolean) => void
+  setReduceMotion: (v: boolean) => void
+  markCelebrated: () => void
+}
+
+export const usePreferences = create<PreferencesState>()(
+  persist(
+    (set) => ({
+      theme: 'light',
+      largeText: false,
+      reduceMotion: false,
+      celebratedFirstQuote: false,
+      effects3d: true,
+      sounds: true,
+      setSounds: (sounds) => set({ sounds }),
+      setTheme: (theme) => set({ theme }),
+      setEffects3d: (effects3d) => set({ effects3d }),
+      setLargeText: (largeText) => set({ largeText }),
+      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+      markCelebrated: () => set({ celebratedFirstQuote: true }),
+    }),
+    { name: 'cotiza.prefs.v1' },
+  ),
+)
+
+/** true si el sistema o la app piden reducir el movimiento */
+export function prefersReducedMotion(): boolean {
+  const app = usePreferences.getState().reduceMotion
+  const sys = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return app || Boolean(sys)
+}

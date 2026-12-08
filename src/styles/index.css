@@ -1,0 +1,250 @@
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import 'tailwindcss';
+
+/*
+ * Playful Premium UI — design tokens
+ * Todos los colores, radios, sombras y tiempos viven aquí.
+ * Los componentes NO deben usar colores hex sueltos: siempre tokens.
+ */
+
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
+
+:root {
+  /* Marca */
+  --c-primary: #6854d9;
+  --c-primary-strong: #5442c4;
+  --c-primary-soft: #eeebfc;
+  --c-primary-softer: #f6f4fe;
+  --c-on-primary: #ffffff;
+
+  --c-accent: #ffb86b;
+  --c-accent-soft: #fff1e0;
+  --c-on-accent: #202438;
+
+  --c-success: #16865d;
+  --c-success-soft: #e3f5ec;
+  --c-warning: #a35200;
+  --c-warning-soft: #fff1dc;
+  --c-danger: #c2362f;
+  --c-danger-soft: #fdeceb;
+  --c-info: #2f6fd6;
+  --c-info-soft: #e8f0fd;
+
+  /* Texto de estado sobre fondos suaves (≥ 4.5:1 sobre *-soft) */
+  --c-success-ink: #0b6343;
+  --c-info-ink: #1d4f9e;
+  --c-danger-ink: #9e2620;
+  --c-warning-ink: #7f4000;
+  --c-primary-ink: #4b38b8;
+
+  /* Superficies y texto */
+  --c-bg: #f7f8fc;
+  --c-surface: #ffffff;
+  --c-surface-2: #f1f2f8;
+  --c-border: #e3e5ef;
+  --c-border-strong: #c9ccdb;
+  --c-text: #202438;
+  --c-text-2: #50566e; /* 7.0:1 sobre blanco */
+  --c-text-3: #6b7189; /* 4.9:1 sobre blanco — solo texto no esencial */
+
+  --shadow-sm: 0 1px 2px rgb(32 36 56 / 0.05);
+  --shadow-md: 0 1px 2px rgb(32 36 56 / 0.04), 0 8px 24px -10px rgb(32 36 56 / 0.14);
+  --shadow-lg: 0 2px 4px rgb(32 36 56 / 0.04), 0 22px 48px -18px rgb(52 38 140 / 0.28);
+  --shadow-clay: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -3px 0 rgb(32 36 56 / 0.06),
+    0 10px 24px -12px rgb(52 38 140 / 0.3);
+  --focus-ring: 0 0 0 3px var(--c-surface), 0 0 0 6px var(--c-primary);
+
+  color-scheme: light;
+}
+
+.theme-dark {
+  --c-primary: #9a8cf5;
+  --c-primary-strong: #b3a8ff;
+  --c-primary-soft: #2c2852;
+  --c-primary-softer: #221f3f;
+  --c-on-primary: #15132b;
+
+  --c-accent: #ffb86b;
+  --c-accent-soft: #3a2c1c;
+  --c-on-accent: #202438;
+
+  --c-success: #4fd1a0;
+  --c-success-soft: #173a2e;
+  --c-warning: #ffb55e;
+  --c-warning-soft: #3d2c14;
+  --c-danger: #ff8a82;
+  --c-danger-soft: #42201e;
+  --c-info: #8ab4ff;
+  --c-info-soft: #1d2a45;
+  --c-success-ink: #7fe3bd;
+  --c-info-ink: #b0cbff;
+  --c-danger-ink: #ffb1ab;
+  --c-warning-ink: #ffcf91;
+  --c-primary-ink: #c9c0ff;
+
+  --c-bg: #12141f;
+  --c-surface: #1b1e2c;
+  --c-surface-2: #232737;
+  --c-border: #2f3346;
+  --c-border-strong: #464b63;
+  --c-text: #f1f2f8;
+  --c-text-2: #c3c6d6;
+  --c-text-3: #9a9fb5;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 22px 48px -18px rgb(0 0 0 / 0.6);
+  --shadow-clay: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 24px -12px rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: var(--c-primary);
+  --color-primary-strong: var(--c-primary-strong);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-primary-softer: var(--c-primary-softer);
+  --color-on-primary: var(--c-on-primary);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-on-accent: var(--c-on-accent);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-warning: var(--c-warning);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-success-ink: var(--c-success-ink);
+  --color-info-ink: var(--c-info-ink);
+  --color-danger-ink: var(--c-danger-ink);
+  --color-warning-ink: var(--c-warning-ink);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-border);
+  --color-line-strong: var(--c-border-strong);
+  --color-ink: var(--c-text);
+  --color-ink-2: var(--c-text-2);
+  --color-ink-3: var(--c-text-3);
+
+  --radius-control: 16px;
+  --radius-card: 24px;
+  --radius-chip: 999px;
+
+  --shadow-soft: var(--shadow-md);
+  --shadow-lift: var(--shadow-lg);
+  --shadow-clay: var(--shadow-clay);
+  --shadow-hair: var(--shadow-sm);
+
+  /* Escala tipográfica (rem → respeta "texto ampliado" y zoom) */
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.15;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.2;
+  --text-money: 2rem;
+  --text-money--line-height: 1.1;
+}
+
+/* Base */
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 6rem;
+}
+html.text-large {
+  font-size: 112.5%;
+}
+body {
+  @apply bg-bg font-sans text-ink antialiased;
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.55;
+  font-feature-settings: 'tnum' 0;
+  min-height: 100dvh;
+}
+/* Números tabulares para importes */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 12px;
+}
+
+::selection {
+  background: var(--c-primary-soft);
+  color: var(--c-text);
+}
+
+/* Movimiento reducido: sistema o preferencia de la app */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Fondo decorativo sutil del área de trabajo */
+.app-backdrop {
+  background:
+    radial-gradient(900px 420px at 12% -10%, color-mix(in oklab, var(--c-primary) 9%, transparent), transparent 70%),
+    radial-gradient(700px 360px at 100% 0%, color-mix(in oklab, var(--c-accent) 12%, transparent), transparent 70%),
+    var(--c-bg);
+}
+
+/* Fondo lavanda de las pantallas de acceso */
+.auth-backdrop {
+  background:
+    radial-gradient(48rem 32rem at 0% 0%, color-mix(in oklab, var(--c-primary) 13%, transparent), transparent 70%),
+    radial-gradient(44rem 30rem at 100% 100%, color-mix(in oklab, var(--c-primary) 17%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--c-primary) 7%, var(--c-bg)), var(--c-bg));
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--c-surface-2) 25%, var(--c-border) 50%, var(--c-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Inputs numéricos sin flechas */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* Safe area para barra inferior móvil */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

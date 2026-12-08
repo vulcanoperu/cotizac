@@ -1,0 +1,11 @@
+# Lo que NO se sube a Vercel. Las variables (VITE_…) se configuran en el panel de Vercel, no con .env.local.
+.env
+.env.*
+!.env.example
+*.local
+node_modules
+dist
+dist-e2e
+test-results
+playwright-report
+.wrangler
