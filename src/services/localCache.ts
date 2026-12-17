@@ -9,7 +9,7 @@ const KEY = 'cotiza.local.v1'
 interface LocalCache {
   userId: string
   companyId?: string
-  profile?: { fullName: string; onboarded: boolean }
+  profile?: { fullName: string; onboarded: boolean; isAdmin?: boolean }
 }
 
 function read(): LocalCache | null {

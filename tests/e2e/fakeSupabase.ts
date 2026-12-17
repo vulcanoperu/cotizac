@@ -12,6 +12,7 @@
 import type { Page, Route } from '@playwright/test'
 import { calculateTotals } from '../../src/lib/currency/money'
 import { documentKind, fromReniec, fromSunat } from '../../supabase/functions/consulta-documento/index'
+import type { AdminAccount, AdminAccountDetail } from '../../src/types/domain'
 
 export const FAKE_SUPABASE_URL = 'http://127.0.0.1:54321'
 
@@ -131,6 +132,10 @@ export interface FakeDb {
   registry: Record<string, Row> | null
   /** Llamadas a la función de búsqueda ('warmup' o el número consultado). */
   functionCalls: string[]
+  /** Usuarios con profiles.is_platform_admin (D-32). */
+  admins: string[]
+  /** Cuentas que ve el panel de administración (admin_* RPC). */
+  accounts: AdminAccountDetail[]
 }
 
 /** Documentos ficticios para la búsqueda automática (formato de Decolecta). */
@@ -189,6 +194,8 @@ export function createFakeDb(opts: { user?: FakeUser; empty?: boolean } = {}): F
     logos: new Map(),
     registry: { [REGISTRY.dni.numero]: REGISTRY.dni.body, [REGISTRY.ruc.numero]: REGISTRY.ruc.body },
     functionCalls: [],
+    admins: [],
+    accounts: [],
   }
   if (!opts.empty) {
     db.clients.push(
@@ -340,7 +347,8 @@ function numbering(db: FakeDb) {
   return { nextNumber: db.nextNumber, startNumber: db.startNumber, minNumber: Math.max(0, ...db.quotations.map((x) => Number(x.number_seq ?? 0))) + 1 }
 }
 
-function rpc(db: FakeDb, fn: string, args: Row): unknown {
+function rpc(db: FakeDb, fn: string, args: Row, userId: string): unknown {
+  if (fn.startsWith('admin_')) return adminRpc(db, fn, args, userId)
   switch (fn) {
     case 'get_home_counts':
       return {
@@ -460,12 +468,163 @@ function rpc(db: FakeDb, fn: string, args: Row): unknown {
   }
 }
 
+// ───────────────────────── Administración (mismas reglas que la migración admin_panel) ─────────────────────────
+
+const DAY = 86_400_000
+
+/** Una cuenta de ejemplo para el panel de administración. */
+export function adminAccount(over: Partial<AdminAccountDetail> = {}): AdminAccountDetail {
+  const created = new Date(Date.now() - 10 * DAY).toISOString()
+  return {
+    companyId: uuid(),
+    tradeName: 'Ferretería El Sol',
+    legalName: '',
+    ruc: '20512345678',
+    phone: '987654321',
+    companyEmail: '',
+    ownerName: 'Pedro Quispe',
+    ownerEmail: 'pedro@correo.com',
+    onboarded: true,
+    createdAt: created,
+    lastSignInAt: created,
+    planCode: 'basic',
+    planName: 'Básico',
+    status: 'trial',
+    periodStart: created,
+    periodEnd: new Date(Date.now() + 20 * DAY).toISOString(),
+    clients: 4,
+    products: 6,
+    quotations: 3,
+    quotesThisMonth: 2,
+    members: [{ name: over.ownerName ?? 'Pedro Quispe', email: over.ownerEmail ?? 'pedro@correo.com', role: 'owner' }],
+    payments: [],
+    activity: [],
+    ...over,
+  }
+}
+
+function effectiveStatus(a: AdminAccountDetail): AdminAccountDetail['status'] {
+  if ((a.status === 'trial' || a.status === 'active') && new Date(a.periodEnd).getTime() <= Date.now()) return 'expired'
+  return a.status
+}
+
+function adminRow(a: AdminAccountDetail, detail: boolean): AdminAccount | AdminAccountDetail {
+  const row = { ...a, status: effectiveStatus(a) }
+  if (detail) return row
+  const { members: _m, payments: _p, activity: _a, ...summary } = row
+  return summary
+}
+
+function addMonths(iso: string, months: number) {
+  const d = new Date(iso)
+  d.setMonth(d.getMonth() + months)
+  return d.toISOString()
+}
+
+function adminRpc(db: FakeDb, fn: string, args: Row, userId: string): unknown {
+  if (!db.admins.includes(userId)) throw new RpcError('not_admin')
+  const adminName = db.profiles[userId]?.full_name ?? ''
+  const find = () => {
+    const a = db.accounts.find((x) => x.companyId === args.p_company_id)
+    if (!a) throw new RpcError('not_found')
+    return a
+  }
+  const log = (a: AdminAccountDetail, action: AdminAccountDetail['activity'][number]['action'], details: AdminAccountDetail['activity'][number]['details']) =>
+    a.activity.unshift({ id: uuid(), action, details, createdAt: now(), adminName })
+  switch (fn) {
+    case 'admin_stats': {
+      const st = db.accounts.map(effectiveStatus)
+      const month = new Date().toISOString().slice(0, 7)
+      const revenue = db.accounts
+        .flatMap((a) => a.payments)
+        .filter((p) => p.createdAt.slice(0, 7) === month)
+        .reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0)
+      return {
+        accounts: db.accounts.length,
+        trial: st.filter((x) => x === 'trial').length,
+        active: st.filter((x) => x === 'active').length,
+        expired: st.filter((x) => x === 'expired').length,
+        suspended: st.filter((x) => x === 'suspended').length,
+        newThisWeek: db.accounts.filter((a) => Date.now() - new Date(a.createdAt).getTime() < 7 * DAY).length,
+        revenueThisMonth: (revenue / 100).toFixed(2),
+      }
+    }
+    case 'admin_list_accounts': {
+      const q = normalize(String(args.p_search ?? '').trim())
+      const status = String(args.p_status ?? 'all')
+      const size = Number(args.p_page_size ?? 20)
+      const pageNo = Math.max(1, Number(args.p_page ?? 1))
+      const rows = db.accounts
+        .filter((a) => !q || normalize(`${a.tradeName} ${a.legalName} ${a.ruc} ${a.ownerName} ${a.ownerEmail}`).includes(q))
+        .filter((a) => status === 'all' || effectiveStatus(a) === status)
+        .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+      return { rows: rows.slice((pageNo - 1) * size, pageNo * size).map((a) => adminRow(a, false)), total: rows.length, page: pageNo, pageSize: size }
+    }
+    case 'admin_get_account':
+      return adminRow(find(), true)
+    case 'admin_grant_plan': {
+      const months = Number(args.p_months)
+      if (!Number.isInteger(months) || months < 1 || months > 36) throw new RpcError('invalid_months')
+      const plan = db.plans.find((p) => p.code === args.p_plan_code)
+      if (!plan) throw new RpcError('invalid_plan')
+      if (!['yape', 'plin', 'transfer', 'cash', 'other'].includes(String(args.p_method))) throw new RpcError('invalid_method')
+      const a = find()
+      const extend = a.status === 'active' && new Date(a.periodEnd).getTime() > Date.now()
+      const start = extend ? a.periodEnd : now()
+      const end = addMonths(start, months)
+      const amount = Number(args.p_amount || 0).toFixed(2)
+      Object.assign(a, { planCode: plan.code, planName: plan.name, status: 'active', periodStart: extend ? a.periodStart : start, periodEnd: end })
+      a.payments.unshift({
+        id: uuid(),
+        planCode: plan.code as AdminAccount['planCode'],
+        months,
+        amount,
+        currency: 'PEN',
+        method: args.p_method as AdminAccountDetail['payments'][number]['method'],
+        reference: String(args.p_reference ?? ''),
+        note: String(args.p_note ?? ''),
+        periodEnd: end,
+        createdAt: now(),
+        recordedBy: adminName,
+      })
+      log(a, 'grant_plan', { planCode: plan.code as AdminAccount['planCode'], months, amount, method: args.p_method as AdminAccountDetail['payments'][number]['method'], periodEnd: end, note: String(args.p_note ?? '') || undefined })
+      return adminRow(a, true)
+    }
+    case 'admin_add_days': {
+      const days = Number(args.p_days)
+      if (!Number.isInteger(days) || days < 1 || days > 366) throw new RpcError('invalid_days')
+      const a = find()
+      if (a.status === 'suspended') throw new RpcError('account_suspended')
+      const base = new Date(a.periodEnd).getTime() > Date.now() ? new Date(a.periodEnd).getTime() : Date.now()
+      a.periodEnd = new Date(base + days * DAY).toISOString()
+      if (a.status === 'expired' || a.status === 'cancelled') a.status = 'trial'
+      log(a, 'add_days', { days, periodEnd: a.periodEnd, note: String(args.p_note ?? '') || undefined })
+      return adminRow(a, true)
+    }
+    case 'admin_set_suspended': {
+      const a = find()
+      const suspend = args.p_suspended === true
+      if (suspend && a.status !== 'suspended') {
+        ;(a as AdminAccountDetail & { before?: AdminAccountDetail['status'] }).before = a.status
+        a.status = 'suspended'
+        log(a, 'suspend', { note: String(args.p_note ?? '') || undefined })
+      } else if (!suspend && a.status === 'suspended') {
+        a.status = (a as AdminAccountDetail & { before?: AdminAccountDetail['status'] }).before ?? 'trial'
+        log(a, 'reactivate', { note: String(args.p_note ?? '') || undefined })
+      }
+      return adminRow(a, true)
+    }
+    default:
+      throw new RpcError('unknown_function')
+  }
+}
+
 // ───────────────────────── PostgREST mínimo ─────────────────────────
 
 function tableRows(db: FakeDb, table: string, userId: string | null): Row[] {
   switch (table) {
     case 'profiles':
-      return Object.entries(db.profiles).map(([id, p]) => ({ id, ...p }))
+      return Object.entries(db.profiles).map(([id, p]) => ({ id, ...p, is_platform_admin: db.admins.includes(id) }))
     case 'company_members':
       return userId ? [{ company_id: db.companyId, user_id: userId, created_at: now() }] : []
     case 'companies':
@@ -670,7 +829,7 @@ export async function installFakeSupabase(page: Page, db: FakeDb = createFakeDb(
 
     if (table.startsWith('rpc/')) {
       try {
-        const result = rpc(db, table.slice(4), body)
+        const result = rpc(db, table.slice(4), body, user.id)
         return json(route, 200, result ?? null)
       } catch (e) {
         const err = e as RpcError

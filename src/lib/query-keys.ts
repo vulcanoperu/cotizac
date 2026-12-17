@@ -28,4 +28,10 @@ export const qk = {
   productInUse: (id: string) => ['quotations', 'product-in-use', id] as const,
   /** Bajo 'quotations': el inicio se actualiza al emitir, cambiar estado o eliminar */
   activity: (period: string) => ['quotations', 'activity', period] as const,
+  plans: ['plans'] as const,
+  /** Panel de administración (D-32) */
+  admin: ['admin'] as const,
+  adminStats: ['admin', 'stats'] as const,
+  adminAccounts: (params: object) => ['admin', 'accounts', params] as const,
+  adminAccount: (id: string) => ['admin', 'account', id] as const,
 }

@@ -32,6 +32,8 @@ Hay once archivos de migración en `supabase/migrations/`. Aplícalos **en orden
 9. Repite con `supabase/migrations/20261206000700_quotation_start_number.sql` (número inicial de la numeración).
 10. Repite con `supabase/migrations/20261207000000_delete_clients_products.sql` (eliminar clientes y productos que nunca se usaron).
 11. Repite con `supabase/migrations/20261208000000_open_signup.sql` (registro abierto: cualquiera crea su cuenta sola).
+12. Repite con `supabase/migrations/20261209000000_admin_panel.sql` (panel de administración: pagos y planes de cada cuenta).
+13. Repite con `supabase/migrations/20261209000100_service_role_read.sql` (lectura para la llave secreta: solo la usa el visor local `visualize/`).
 
 Cuando se agregue una migración nueva, aplica solo esa: las anteriores ya están en tu proyecto.
 
@@ -152,9 +154,28 @@ La función solo responde a usuarios con sesión, así nadie ajeno gasta tus con
 
 Si algo falla, anota el paso y el mensaje que viste en pantalla.
 
-## Soporte: ver o ajustar una suscripción
+## Soporte: panel de administración (`/admin`)
 
-Por ahora las suscripciones se gestionan desde el **SQL Editor**, hasta que exista el panel `/admin` (Fase 6). Ejemplo para activar un año del plan Básico tras recibir el pago:
+Desde la migración `20261209000000_admin_panel.sql` las cuentas se gestionan en la app, en **Administración** (menú de tu perfil o Configuración). Ahí ves todas las cuentas, buscas por negocio, RUC o correo, y en cada una puedes:
+
+- **Activar plan pagado:** eliges plan, duración (1, 3, 6 meses o 1 año), el monto cobrado, cómo pagó (Yape, Plin, transferencia…) y el N.° de operación. Si ya tenía un plan pagado vigente, el tiempo se suma; si no, cuenta desde hoy. Queda registrado el pago.
+- **Regalar días:** alarga su período sin registrar un pago.
+- **Suspender / reactivar:** la cuenta suspendida no puede crear ni modificar nada, pero conserva y puede ver sus datos.
+
+Cada cambio queda en el **Historial** de la cuenta, con el nombre de quien lo hizo.
+
+**Hacerte administrador** (solo una vez, en el **SQL Editor**; cambia el correo por el tuyo):
+
+```sql
+update public.profiles set is_platform_admin = true
+where id = (select id from auth.users where email = 'TU_CORREO@ejemplo.com');
+```
+
+Cierra sesión y vuelve a entrar para que aparezca **Administración**. Nadie puede darse este permiso desde la app: solo con SQL. Para quitarlo, el mismo comando con `false`.
+
+### Sin el panel (SQL)
+
+Ejemplo para activar un año del plan Básico tras recibir el pago (no registra el pago ni el historial; mejor usa el panel):
 
 ```sql
 update public.subscriptions s

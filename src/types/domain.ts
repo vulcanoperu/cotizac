@@ -28,6 +28,8 @@ export interface Profile {
   email: string
   /** Terminó la configuración inicial */
   onboarded: boolean
+  /** Administrador de la plataforma (panel /admin). Solo se marca desde el SQL Editor. */
+  isAdmin: boolean
 }
 
 export interface Company {
@@ -224,4 +226,73 @@ export interface Paginated<T> {
   total: number
   page: number
   pageSize: number
+}
+
+// ───────────────────────── Panel de administración (D-32) ─────────────────────────
+
+/** Estado real de una cuenta: una prueba o un plan vencidos se muestran como "expired". */
+export type AccountStatus = 'trial' | 'active' | 'expired' | 'suspended' | 'cancelled'
+export type PaymentMethod = 'yape' | 'plin' | 'transfer' | 'cash' | 'other'
+
+export interface AdminAccount {
+  companyId: string
+  tradeName: string
+  legalName: string
+  ruc: string
+  phone: string
+  companyEmail: string
+  ownerName: string
+  ownerEmail: string
+  onboarded: boolean
+  createdAt: string
+  lastSignInAt: string | null
+  planCode: Plan['id']
+  planName: string
+  status: AccountStatus
+  periodStart: string
+  periodEnd: string
+  clients: number
+  products: number
+  quotations: number
+  quotesThisMonth: number
+}
+
+export interface AdminPayment {
+  id: string
+  planCode: Plan['id']
+  months: number
+  /** Importe como texto decimal ("20.00") */
+  amount: string
+  currency: Currency
+  method: PaymentMethod
+  reference: string
+  note: string
+  periodEnd: string
+  createdAt: string
+  recordedBy: string
+}
+
+export interface AdminActivity {
+  id: string
+  action: 'grant_plan' | 'add_days' | 'suspend' | 'reactivate'
+  details: { planCode?: Plan['id']; months?: number; amount?: string; method?: PaymentMethod; days?: number; note?: string; periodEnd?: string }
+  createdAt: string
+  adminName: string
+}
+
+export interface AdminAccountDetail extends AdminAccount {
+  members: { name: string; email: string; role: 'owner' | 'member' }[]
+  payments: AdminPayment[]
+  activity: AdminActivity[]
+}
+
+export interface AdminStats {
+  accounts: number
+  trial: number
+  active: number
+  expired: number
+  suspended: number
+  newThisWeek: number
+  /** Ingresos registrados este mes (soles), texto decimal */
+  revenueThisMonth: string
 }

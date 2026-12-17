@@ -1,5 +1,5 @@
 import { m } from 'motion/react'
-import { CircleHelp, CreditCard, LogOut, Settings } from 'lucide-react'
+import { CircleHelp, CreditCard, LogOut, Settings, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { SPRING } from '@/components/motion/tokens'
@@ -94,6 +94,12 @@ function ProfileMenu() {
             <CircleHelp className="size-5 text-primary" aria-hidden="true" />
             Ayuda
           </Link>
+          {profile?.isAdmin && (
+            <Link to="/admin" className={itemClass}>
+              <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+              Administración
+            </Link>
+          )}
           <div className="my-1 h-px bg-line" />
           <button
             type="button"

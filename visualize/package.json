@@ -1,0 +1,12 @@
+{
+  "name": "cotiza-visor",
+  "private": true,
+  "description": "Visor local de solo lectura de la base de datos de Cotiza. No se publica.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

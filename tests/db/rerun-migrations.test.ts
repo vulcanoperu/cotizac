@@ -39,4 +39,16 @@ describe('volver a ejecutar migraciones', () => {
     const [cfg] = await db.admin<{ invite_only: boolean; n: number }>(`select bool_and(invite_only) as invite_only, count(*)::int as n from private.signup_config`)
     expect(cfg).toEqual({ invite_only: true, n: 1 })
   })
+
+  it('el panel de administración (D-32) dos veces seguidas conserva pagos y permisos', async () => {
+    const db = await createTestDb()
+    const A = await db.signUp('admin@cotiza.pe', 'Admin')
+    await db.admin(`update profiles set is_platform_admin = true where id = $1`, [A.userId])
+    await db.as(A.userId, () => db.pg.query(`select admin_grant_plan($1, 'basic', 1, '10', 'yape')`, [A.companyId]))
+    await db.pg.exec(sql('20261209000000_admin_panel.sql'))
+    expect(await db.admin(`select 1 from payments`)).toHaveLength(1)
+    expect(await pgError(db.as(A.userId, () => db.pg.query(`select * from payments`)))).toMatch(/permission denied/)
+    const [s] = await db.as(A.userId, async () => (await db.pg.query<{ r: { accounts: number } }>(`select admin_stats() as r`)).rows)
+    expect(s!.r.accounts).toBe(1)
+  })
 })

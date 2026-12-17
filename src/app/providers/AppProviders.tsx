@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
+import { applyAppColor } from '@/lib/appColors'
 import { queryClient } from '@/lib/queryClient'
 import { installClickSounds } from '@/lib/sound'
 import { usePreferences } from '@/stores/preferences'
@@ -9,7 +10,7 @@ import { usePreferences } from '@/stores/preferences'
 const loadMotionFeatures = () => import('@/components/motion/features').then((r) => r.default)
 
 function usePreferenceClasses() {
-  const { theme, largeText, reduceMotion } = usePreferences()
+  const { theme, appColor, largeText, reduceMotion } = usePreferences()
 
   useEffect(() => {
     const root = document.documentElement
@@ -23,12 +24,13 @@ function usePreferenceClasses() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches)
       root.classList.toggle('theme-dark', dark)
+      applyAppColor(root, appColor, dark)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12141f' : '#F7F8FC')
     }
     apply()
     mq.addEventListener('change', apply)
     return () => mq.removeEventListener('change', apply)
-  }, [theme])
+  }, [theme, appColor])
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {

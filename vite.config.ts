@@ -32,6 +32,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    // La app empieza solo en index.html (la carpeta visualize/ es otro programa, el visor local).
+    optimizeDeps: { entries: ['index.html'] },
+    server: { watch: { ignored: ['**/visualize/**'] } },
     build: {
       target: 'es2022',
       sourcemap: false,

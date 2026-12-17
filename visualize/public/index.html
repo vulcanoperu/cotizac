@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Visor de Cotiza</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="top-inner">
+        <a class="brand" href="#/cuentas">Visor de Cotiza <span class="tag">Solo lectura · local</span></a>
+        <nav aria-label="Secciones" id="nav">
+          <a href="#/cuentas" data-section="cuentas">Cuentas</a>
+          <a href="#/clientes" data-section="clientes">Clientes</a>
+          <a href="#/productos" data-section="productos">Productos</a>
+          <a href="#/cotizaciones" data-section="cotizaciones">Cotizaciones</a>
+          <a href="#/pagos" data-section="pagos">Pagos</a>
+        </nav>
+        <button type="button" id="reload" class="btn">Actualizar</button>
+      </div>
+    </header>
+    <main id="app" tabindex="-1"><p class="muted">Cargando…</p></main>
+    <footer class="foot" id="foot"></footer>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

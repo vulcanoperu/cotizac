@@ -16,6 +16,10 @@ import { getSupabase } from '@/lib/supabase'
 import { useSession } from '@/stores/session'
 import { readLocal, writeLocal } from './localCache'
 import type {
+  AccountStatus,
+  AdminAccount,
+  AdminAccountDetail,
+  AdminStats,
   Client,
   ClientKind,
   Company,
@@ -23,6 +27,7 @@ import type {
   DiscountType,
   HistoryEvent,
   Paginated,
+  PaymentMethod,
   Plan,
   Product,
   ProductCategory,
@@ -89,6 +94,12 @@ const MESSAGES: Record<string, (detail: string[]) => AppError> = {
     new AppError('invalid', 'Ese número ya se usó', `Ya emitiste cotizaciones hasta el número ${Number(min) - 1}. Para no repetir números, usa ${min} o uno mayor.`),
   invalid_quotation: () => new AppError('invalid', 'Revisa la cotización', 'Algunos datos no son válidos. Revísalos e inténtalo otra vez.'),
   not_found: () => new AppError('not_found', 'No encontramos este registro', 'Es posible que el enlace no sea correcto.'),
+  not_admin: () => new AppError('forbidden', 'Solo para administradores', 'Esta sección es solo para quienes administran Cotiza.'),
+  invalid_plan: () => new AppError('invalid', 'Elige un plan', 'Selecciona uno de los planes de la lista.'),
+  invalid_months: () => new AppError('invalid', 'Revisa la duración', 'Elige entre 1 y 36 meses.'),
+  invalid_method: () => new AppError('invalid', 'Elige cómo pagó', 'Selecciona Yape, Plin, transferencia, efectivo u otro.'),
+  invalid_days: () => new AppError('invalid', 'Revisa los días', 'Elige entre 1 y 366 días.'),
+  account_suspended: () => new AppError('invalid', 'La cuenta está suspendida', 'Reactívala primero para regalarle días.'),
   not_member: () => new AppError('forbidden', 'No tienes acceso', 'Vuelve a ingresar con tu cuenta.'),
 }
 
@@ -229,20 +240,22 @@ async function uploadLogo(cid: string, dataUrl: string): Promise<string> {
 
 export async function getProfile(): Promise<Profile> {
   const userId = currentUserId()
-  const row = unwrap(await sb().from('profiles').select('full_name, onboarded_at').eq('id', userId).maybeSingle()) as {
+  const row = unwrap(await sb().from('profiles').select('full_name, onboarded_at, is_platform_admin').eq('id', userId).maybeSingle()) as {
     full_name: string
     onboarded_at: string | null
+    is_platform_admin: boolean
   }
   const onboarded = row.onboarded_at !== null
-  writeLocal(userId, 'profile', { fullName: row.full_name, onboarded })
-  return { fullName: row.full_name, email: useSession.getState().email, onboarded }
+  const isAdmin = row.is_platform_admin === true
+  writeLocal(userId, 'profile', { fullName: row.full_name, onboarded, isAdmin })
+  return { fullName: row.full_name, email: useSession.getState().email, onboarded, isAdmin }
 }
 
 /** Perfil recordado en este dispositivo (para mostrar la app sin esperar); luego se confirma con el servidor. */
 export function rememberedProfile(): Profile | undefined {
   const { userId, email } = useSession.getState()
   const p = userId ? readLocal(userId, 'profile') : undefined
-  return p && { ...p, email }
+  return p && { isAdmin: false, ...p, email }
 }
 
 export async function updateProfile(input: { fullName: string }): Promise<Profile> {
@@ -425,14 +438,15 @@ function toPlan(r: PlanRow): Plan {
   }
 }
 
+const PLAN_COLUMNS = 'code, name, monthly_price::text, yearly_price::text, max_users, max_clients, max_products, max_quotes_per_month, features, is_available'
+
+/** Todos los planes (también los "próximamente"), en orden. */
+export async function listPlans(): Promise<Plan[]> {
+  return (unwrap(await sb().from('plans').select(PLAN_COLUMNS).order('sort_order')) as unknown as PlanRow[]).map(toPlan)
+}
+
 export async function getPlanUsage(): Promise<PlanUsage> {
-  const [usageRes, plansRes] = await Promise.all([
-    sb().rpc('get_plan_usage'),
-    sb()
-      .from('plans')
-      .select('code, name, monthly_price::text, yearly_price::text, max_users, max_clients, max_products, max_quotes_per_month, features, is_available')
-      .order('sort_order'),
-  ])
+  const [usageRes, plansRes] = await Promise.all([sb().rpc('get_plan_usage'), sb().from('plans').select(PLAN_COLUMNS).order('sort_order')])
   const usage = unwrap(usageRes) as { planCode: Plan['id']; subscription: Subscription; clients: number; products: number; quotesThisMonth: number; users: number }
   const plans = (unwrap(plansRes) as unknown as PlanRow[]).map(toPlan)
   const plan = plans.find((p) => p.id === usage.planCode) ?? plans[0]!
@@ -1144,4 +1158,71 @@ export async function hasLaterQuotations(numberSeq: number): Promise<boolean> {
   const res = await sb().from('quotations').select('id').eq('company_id', cid).gt('number_seq', numberSeq).limit(1)
   if (res.error) throw fromDbError(res.error)
   return res.data.length > 0
+}
+
+// ───────────────────────── Panel de administración (D-32) ─────────────────────────
+// Todo pasa por funciones admin_* de la base de datos, que comprueban que quien llama es administrador.
+
+export async function adminStats(): Promise<AdminStats> {
+  return unwrap(await sb().rpc('admin_stats')) as AdminStats
+}
+
+export interface AdminListParams {
+  search?: string
+  status?: AccountStatus | 'all'
+  page?: number
+  pageSize?: number
+}
+
+export async function adminListAccounts({ search = '', status = 'all', page = 1, pageSize = 20 }: AdminListParams = {}): Promise<Paginated<AdminAccount>> {
+  const r = unwrap(await sb().rpc('admin_list_accounts', { p_search: search.trim(), p_status: status, p_page: page, p_page_size: pageSize })) as {
+    rows: AdminAccount[]
+    total: number
+    page: number
+    pageSize: number
+  }
+  return { rows: r.rows, total: r.total, page: r.page, pageSize: r.pageSize }
+}
+
+const ACCOUNT_NOT_FOUND = new AppError('not_found', 'No encontramos esta cuenta', 'Es posible que el enlace no sea correcto.')
+
+export async function adminGetAccount(companyId: string): Promise<AdminAccountDetail> {
+  return unwrap(await sb().rpc('admin_get_account', { p_company_id: companyId }), ACCOUNT_NOT_FOUND) as AdminAccountDetail
+}
+
+export interface GrantPlanInput {
+  companyId: string
+  planCode: Plan['id']
+  months: number
+  /** Monto cobrado (texto decimal, en soles) */
+  amount: string
+  method: PaymentMethod
+  reference?: string
+  note?: string
+}
+
+export async function adminGrantPlan(input: GrantPlanInput): Promise<AdminAccountDetail> {
+  return unwrap(
+    await sb().rpc('admin_grant_plan', {
+      p_company_id: input.companyId,
+      p_plan_code: input.planCode,
+      p_months: input.months,
+      p_amount: input.amount,
+      p_method: input.method,
+      p_reference: input.reference ?? '',
+      p_note: input.note ?? '',
+    }),
+    ACCOUNT_NOT_FOUND,
+  ) as AdminAccountDetail
+}
+
+export async function adminAddDays(input: { companyId: string; days: number; note?: string }): Promise<AdminAccountDetail> {
+  return unwrap(await sb().rpc('admin_add_days', { p_company_id: input.companyId, p_days: input.days, p_note: input.note ?? '' }), ACCOUNT_NOT_FOUND) as AdminAccountDetail
+}
+
+export async function adminSetSuspended(input: { companyId: string; suspended: boolean; note?: string }): Promise<AdminAccountDetail> {
+  return unwrap(
+    await sb().rpc('admin_set_suspended', { p_company_id: input.companyId, p_suspended: input.suspended, p_note: input.note ?? '' }),
+    ACCOUNT_NOT_FOUND,
+  ) as AdminAccountDetail
 }

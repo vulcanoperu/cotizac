@@ -1,10 +1,14 @@
 import { Box, Monitor, Moon, Sun, Type, Volume2, Zap } from 'lucide-react'
+import { SwatchPicker, type SwatchOption } from '@/components/forms/ColorSwatches'
 import { Segmented } from '@/components/forms/Segmented'
 import { Switch } from '@/components/forms/Switch'
 import { PageHeader } from '@/components/navigation/PageHeader'
 import { Card } from '@/components/ui/Card'
+import { APP_COLORS, APP_PALETTE, type AppColor } from '@/lib/appColors'
 import { playSound } from '@/lib/sound'
 import { usePreferences } from '@/stores/preferences'
+
+const APP_COLOR_OPTIONS: SwatchOption<AppColor>[] = APP_COLORS.map((c) => ({ value: c, label: APP_PALETTE[c].label, color: APP_PALETTE[c].light.primary }))
 
 /** Las preferencias se aplican al instante y se recuerdan en este dispositivo. */
 export default function AppearanceSettingsPage() {
@@ -25,6 +29,15 @@ export default function AppearanceSettingsPage() {
               { value: 'dark', label: 'Oscuro', icon: <Moon className="size-5" aria-hidden="true" /> },
               { value: 'system', label: 'Sistema', icon: <Monitor className="size-5" aria-hidden="true" /> },
             ]}
+          />
+        </Card>
+        <Card className="p-5 sm:p-6">
+          <SwatchPicker
+            label="Color de la app"
+            hint="Botones, enlaces y resaltados. El color de tus cotizaciones se elige en Mi negocio."
+            options={APP_COLOR_OPTIONS}
+            value={p.appColor}
+            onChange={p.setAppColor}
           />
         </Card>
         <Card className="flex flex-col p-2">

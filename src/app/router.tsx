@@ -60,6 +60,9 @@ export const router = createBrowserRouter([
           { path: 'configuracion/apariencia', lazy: page(() => import('@/features/settings/AppearanceSettingsPage')) },
           { path: 'mi-plan', lazy: page(() => import('@/features/subscriptions/PlanPage')) },
           { path: 'ayuda', lazy: page(() => import('@/features/help/HelpPage')) },
+          // Panel de administración (D-32): la página verifica el permiso; la base de datos lo exige.
+          { path: 'admin', lazy: page(() => import('@/features/admin/AdminPage')) },
+          { path: 'admin/cuentas/:id', lazy: page(() => import('@/features/admin/AdminAccountPage')) },
 
           { path: '*', element: <NotFoundPage /> },
         ],

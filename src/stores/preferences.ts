@@ -1,10 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEFAULT_APP_COLOR, type AppColor } from '@/lib/appColors'
 
 export type ThemePref = 'light' | 'dark' | 'system'
 
 interface PreferencesState {
   theme: ThemePref
+  /** Color principal de la interfaz (solo en este dispositivo) */
+  appColor: AppColor
+  setAppColor: (c: AppColor) => void
   largeText: boolean
   reduceMotion: boolean
   celebratedFirstQuote: boolean
@@ -23,6 +27,8 @@ export const usePreferences = create<PreferencesState>()(
   persist(
     (set) => ({
       theme: 'light',
+      appColor: DEFAULT_APP_COLOR,
+      setAppColor: (appColor) => set({ appColor }),
       largeText: false,
       reduceMotion: false,
       celebratedFirstQuote: false,

@@ -9,3 +9,5 @@ dist-e2e
 test-results
 playwright-report
 .wrangler
+# Visor local de solo lectura: nunca se publica.
+visualize
