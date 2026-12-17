@@ -4,11 +4,12 @@ import { Segmented } from '@/components/forms/Segmented'
 import { Switch } from '@/components/forms/Switch'
 import { PageHeader } from '@/components/navigation/PageHeader'
 import { Card } from '@/components/ui/Card'
-import { APP_COLORS, APP_PALETTE, type AppColor } from '@/lib/appColors'
+import { APP_COLORS, APP_PALETTE, deriveCustomAppColor, type AppColorChoice } from '@/lib/appColors'
 import { playSound } from '@/lib/sound'
 import { usePreferences } from '@/stores/preferences'
+import { CustomColorPanel } from './CustomColorPanel'
 
-const APP_COLOR_OPTIONS: SwatchOption<AppColor>[] = APP_COLORS.map((c) => ({ value: c, label: APP_PALETTE[c].label, color: APP_PALETTE[c].light.primary }))
+const APP_COLOR_OPTIONS: SwatchOption<AppColorChoice>[] = APP_COLORS.map((c) => ({ value: c, label: APP_PALETTE[c].label, color: APP_PALETTE[c].light.primary }))
 
 /** Las preferencias se aplican al instante y se recuerdan en este dispositivo. */
 export default function AppearanceSettingsPage() {
@@ -34,11 +35,13 @@ export default function AppearanceSettingsPage() {
         <Card className="p-5 sm:p-6">
           <SwatchPicker
             label="Color de la app"
-            hint="Botones, enlaces y resaltados. El color de tus cotizaciones se elige en Mi negocio."
-            options={APP_COLOR_OPTIONS}
+            hint="Botones, enlaces y resaltados. Elige uno de la lista o «Personalizado» para usar cualquier color. El color de tus cotizaciones se elige en Mi negocio."
+            options={[...APP_COLOR_OPTIONS, { value: 'custom', label: 'Personalizado', color: deriveCustomAppColor(p.customAppColor).light.primary, custom: true }]}
+            gridClassName="grid-cols-4 sm:grid-cols-7"
             value={p.appColor}
             onChange={p.setAppColor}
           />
+          {p.appColor === 'custom' && <CustomColorPanel value={p.customAppColor} onChange={p.setCustomAppColor} />}
         </Card>
         <Card className="flex flex-col p-2">
           <Switch icon={<Type className="size-5" aria-hidden="true" />} label="Texto más grande" description="Aumenta el tamaño de todas las letras." checked={p.largeText} onChange={p.setLargeText} />

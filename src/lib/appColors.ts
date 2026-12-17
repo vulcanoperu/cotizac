@@ -1,3 +1,5 @@
+import { contrastRatio, hexToHsl, hslToHex, normalizeHex, type Hsl } from './color'
+
 /**
  * Color principal de la interfaz (preferencia de este dispositivo).
  * El morado es el de `src/styles/index.css`; los demás sustituyen solo los
@@ -64,6 +66,86 @@ export function isAppColor(v: unknown): v is AppColor {
   return typeof v === 'string' && (APP_COLORS as readonly string[]).includes(v)
 }
 
+/** Lo que el usuario puede elegir: un color de la lista o uno propio. */
+export type AppColorChoice = AppColor | 'custom'
+
+export function isAppColorChoice(v: unknown): v is AppColorChoice {
+  return v === 'custom' || isAppColor(v)
+}
+
+/** Color con el que empieza "Personalizado" la primera vez. */
+export const DEFAULT_CUSTOM_COLOR = '#e91e63'
+
+const WHITE = '#ffffff'
+/** Superficie de las tarjetas en el tema oscuro (`--c-surface` de `.theme-dark`). */
+const DARK_SURFACE = '#1b1e2c'
+
+export interface CustomAppColor {
+  light: AppColorTokens
+  dark: AppColorTokens
+  /** true si hubo que oscurecer el color elegido para que el texto se lea bien */
+  adjusted: boolean
+}
+
+/** Mueve la luminosidad paso a paso hasta cumplir `ok` (o llegar al extremo). */
+function seek(base: Hsl, from: number, step: 1 | -1, ok: (hex: string) => boolean): string {
+  let l = from
+  let hex = hslToHex({ ...base, l })
+  while (!ok(hex) && l + step >= 0 && l + step <= 100) {
+    l += step
+    hex = hslToHex({ ...base, l })
+  }
+  return hex
+}
+
+/**
+ * Tonos de la interfaz a partir de cualquier color. Cumple las mismas reglas
+ * de contraste que los colores de la lista: si el elegido no las cumple en el
+ * tema claro, se oscurece lo justo (y se avisa con `adjusted`). En el tema
+ * oscuro siempre se usa una versión más clara del mismo tono.
+ */
+export function deriveCustomAppColor(input: unknown): CustomAppColor {
+  const hex = (typeof input === 'string' && normalizeHex(input)) || DEFAULT_CUSTOM_COLOR
+  const base = hexToHsl(hex)
+  const { h, s } = base
+
+  // Claro: texto blanco sobre el color y el color sobre blanco y sobre su fondo suave.
+  const softS = Math.min(s, 75)
+  const soft = hslToHex({ h, s: softS, l: 95 })
+  const softer = hslToHex({ h, s: softS, l: 97.5 })
+  const okLight = (c: string) => contrastRatio(c, WHITE) >= 4.5 && contrastRatio(c, soft) >= 3
+  const adjusted = !okLight(hex)
+  const primary = adjusted ? seek(base, base.l, -1, okLight) : hex
+  const pl = hexToHsl(primary).l
+  const light: AppColorTokens = {
+    primary,
+    primaryStrong: hslToHex({ h, s, l: Math.max(0, pl - 8) }),
+    primarySoft: soft,
+    primarySofter: softer,
+    onPrimary: WHITE,
+    primaryInk: seek(base, Math.max(0, pl - 6), -1, (c) => contrastRatio(c, soft) >= 4.5),
+  }
+
+  // Oscuro: el mismo tono más claro, con texto muy oscuro encima.
+  const ds = Math.min(s, 85)
+  const dSoft = hslToHex({ h, s: Math.min(s, 45), l: 20 })
+  const dSofter = hslToHex({ h, s: Math.min(s, 40), l: 16 })
+  const onPrimary = hslToHex({ h, s: Math.min(s, 50), l: 9 })
+  const okDark = (c: string) => contrastRatio(c, DARK_SURFACE) >= 4.5 && contrastRatio(c, onPrimary) >= 4.5 && contrastRatio(c, dSoft) >= 3
+  const dPrimary = seek({ h, s: ds, l: 0 }, Math.max(base.l, 62), 1, okDark)
+  const dl = hexToHsl(dPrimary).l
+  const dark: AppColorTokens = {
+    primary: dPrimary,
+    primaryStrong: hslToHex({ h, s: ds, l: Math.min(95, dl + 8) }),
+    primarySoft: dSoft,
+    primarySofter: dSofter,
+    onPrimary,
+    primaryInk: seek({ h, s: Math.min(s, 90), l: 0 }, Math.max(dl, 82), 1, (c) => contrastRatio(c, dSoft) >= 4.5),
+  }
+
+  return { light, dark, adjusted }
+}
+
 const CSS_VARS: Record<keyof AppColorTokens, string> = {
   primary: '--c-primary',
   primaryStrong: '--c-primary-strong',
@@ -77,9 +159,9 @@ const CSS_VARS: Record<keyof AppColorTokens, string> = {
  * Aplica el color en `<html>`. El morado no escribe nada: deja que mande la hoja
  * de estilos (así el CSS sigue siendo la fuente de los tokens por defecto).
  */
-export function applyAppColor(root: HTMLElement, color: unknown, dark: boolean): void {
-  const c = isAppColor(color) ? color : DEFAULT_APP_COLOR
-  const tokens = APP_PALETTE[c][dark ? 'dark' : 'light']
+export function applyAppColor(root: HTMLElement, choice: unknown, customColor: unknown, dark: boolean): void {
+  const c: AppColorChoice = isAppColorChoice(choice) ? choice : DEFAULT_APP_COLOR
+  const tokens = c === 'custom' ? deriveCustomAppColor(customColor)[dark ? 'dark' : 'light'] : APP_PALETTE[c][dark ? 'dark' : 'light']
   for (const [key, cssVar] of Object.entries(CSS_VARS) as [keyof AppColorTokens, string][]) {
     if (c === DEFAULT_APP_COLOR) root.style.removeProperty(cssVar)
     else root.style.setProperty(cssVar, tokens[key])
