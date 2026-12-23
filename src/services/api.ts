@@ -462,7 +462,16 @@ export interface HomeCounts {
 }
 
 export async function getHomeCounts(): Promise<HomeCounts> {
-  return unwrap(await sb().rpc('get_home_counts')) as HomeCounts
+  const userId = currentUserId()
+  const counts = unwrap(await sb().rpc('get_home_counts')) as HomeCounts
+  writeLocal(userId, 'hasQuotations', counts.quotations > 0)
+  return counts
+}
+
+/** Si en este dispositivo ya se vio que el negocio tiene cotizaciones (para abrir el inicio sin esperar). */
+export function remembersQuotations(): boolean {
+  const { userId } = useSession.getState()
+  return Boolean(userId && readLocal(userId, 'hasQuotations'))
 }
 
 // ───────────────────────── Clientes ─────────────────────────

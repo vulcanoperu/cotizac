@@ -10,6 +10,8 @@ interface LocalCache {
   userId: string
   companyId?: string
   profile?: { fullName: string; onboarded: boolean; isAdmin?: boolean }
+  /** Ya tiene cotizaciones: el inicio no necesita esperar para saber si mostrar los primeros pasos. */
+  hasQuotations?: boolean
 }
 
 function read(): LocalCache | null {
@@ -31,12 +33,12 @@ function write(userId: string, patch: Omit<Partial<LocalCache>, 'userId'>): void
   }
 }
 
-export function readLocal<K extends 'companyId' | 'profile'>(userId: string, key: K): LocalCache[K] | undefined {
+export function readLocal<K extends 'companyId' | 'profile' | 'hasQuotations'>(userId: string, key: K): LocalCache[K] | undefined {
   const c = read()
   return c?.userId === userId ? c[key] : undefined
 }
 
-export function writeLocal<K extends 'companyId' | 'profile'>(userId: string, key: K, value: LocalCache[K]): void {
+export function writeLocal<K extends 'companyId' | 'profile' | 'hasQuotations'>(userId: string, key: K, value: LocalCache[K]): void {
   write(userId, { [key]: value })
 }
 

@@ -20,7 +20,7 @@ import { CURRENCY_SYMBOL } from '@/lib/currency/format'
 import { toUserError } from '@/lib/errors'
 import { playSound } from '@/lib/sound'
 import { toast } from '@/stores/toasts'
-import { safeReturn } from '@/utils/navigation'
+import { returnLabel, safeReturn } from '@/utils/navigation'
 import { CategorySelect } from './CategorySelect'
 import { useArchiveProduct, useCreateProduct, useDeleteProduct, useProduct, useProductCategories, useProductInUse, useUnits, useUpdateProduct } from './hooks'
 import { BASE_UNITS, emptyProduct, productSchema, type ProductFormValues } from './schema'
@@ -70,7 +70,7 @@ export default function ProductFormPage() {
     }
   }, [product, reset])
 
-  const back = returnTo ? { to: returnTo, label: 'Volver a la cotización' } : { to: '/productos', label: 'Mis productos' }
+  const back = returnTo ? { to: returnTo, label: returnLabel(returnTo) } : { to: '/productos', label: 'Mis productos' }
 
   const steps = useFormSteps(STEPS.length)
   const wizard = !isEdit

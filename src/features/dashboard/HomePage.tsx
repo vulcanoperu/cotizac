@@ -10,8 +10,9 @@ import { isDraftInProgress, useStartQuotation } from '@/features/quotations/useS
 import { CURRENCY_SYMBOL, formatAmount } from '@/lib/currency/format'
 import { isZeroMoney, toDecimal } from '@/lib/currency/money'
 import { PERIOD_LABEL, type PeriodKey } from '@/lib/dates'
-import type { HomeCounts, MoneyByCurrency } from '@/services/api'
+import { remembersQuotations, type HomeCounts, type MoneyByCurrency } from '@/services/api'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { FirstSteps } from './FirstSteps'
 import { useActivity, useHomeCounts } from './hooks'
 
 /** Accesos rápidos para agregar registros (las listas están en el menú). */
@@ -84,7 +85,10 @@ function ActivitySummary() {
   )
 }
 
-/** Inicio: saludo, acción principal, accesos para agregar y actividad comercial del período. */
+/**
+ * Inicio: saludo, acción principal, accesos para agregar y actividad comercial del período.
+ * Mientras el negocio no tiene ninguna cotización, en su lugar se muestra la guía de primeros pasos.
+ */
 export default function HomePage() {
   const { data: profile } = useProfile()
   const draft = useDraft((s) => s.draft)
@@ -92,6 +96,9 @@ export default function HomePage() {
   const inProgress = isDraftInProgress(draft)
   const firstName = profile?.fullName.trim().split(/\s+/)[0] ?? ''
   const { data: counts, isLoading: countsLoading } = useHomeCounts()
+  const guide = counts?.quotations === 0
+  // Aún no se sabe si es su primera vez: se espera un instante para no mostrar un inicio y cambiarlo por otro.
+  const undecided = countsLoading && !remembersQuotations()
 
   return (
     <m.section variants={staggerContainer} initial="initial" animate="animate" aria-labelledby="home-title" className="flex flex-col items-center pt-2 text-center sm:pt-8">
@@ -99,64 +106,76 @@ export default function HomePage() {
         Hola{firstName && `, ${firstName}`}
       </m.h1>
       <m.p variants={cardEnter} className="mt-2 text-lg text-ink-2">
-        ¿Qué quieres hacer hoy?
+        {guide ? 'Te guiamos paso a paso.' : '¿Qué quieres hacer hoy?'}
       </m.p>
 
-      <m.div variants={cardEnter} className="mt-8 w-full max-w-lg sm:mt-9">
-        <m.button
-          type="button"
-          whileTap={pressTap}
-          onClick={() => void start({ fresh: !inProgress })}
-          className="group flex h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-on-primary shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--c-primary)_70%,transparent)] hover:bg-primary-strong"
-        >
-          <FilePlus2 className="size-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-xl leading-tight font-bold">{inProgress ? 'Continuar cotización' : 'Crear cotización'}</span>
-          <ArrowRight className="size-5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
-        </m.button>
-      </m.div>
+      {undecided ? (
+        <div role="status" className="mt-8 grid w-full max-w-3xl grid-cols-1 gap-3">
+          <span className="sr-only">Cargando tu inicio…</span>
+          <Skeleton className="h-16 w-full rounded-full" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
+      ) : guide ? (
+        <FirstSteps counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
+      ) : (
+        <>
+          <m.div variants={cardEnter} className="mt-8 w-full max-w-lg sm:mt-9">
+            <m.button
+              type="button"
+              whileTap={pressTap}
+              onClick={() => void start({ fresh: !inProgress })}
+              className="group flex h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-on-primary shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--c-primary)_70%,transparent)] hover:bg-primary-strong"
+            >
+              <FilePlus2 className="size-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="text-xl leading-tight font-bold">{inProgress ? 'Continuar cotización' : 'Crear cotización'}</span>
+              <ArrowRight className="size-5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+            </m.button>
+          </m.div>
 
-      {inProgress && (
-        <m.p variants={cardEnter} className="mt-1 text-sm text-ink-2">
-          Tienes una cotización pendiente.{' '}
-          <button
-            type="button"
-            onClick={() => void start({ fresh: true })}
-            className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            Empezar una nueva
-          </button>
-        </m.p>
+          {inProgress && (
+            <m.p variants={cardEnter} className="mt-1 text-sm text-ink-2">
+              Tienes una cotización pendiente.{' '}
+              <button
+                type="button"
+                onClick={() => void start({ fresh: true })}
+                className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Empezar una nueva
+              </button>
+            </m.p>
+          )}
+
+          <m.p variants={cardEnter} className={`text-ink-2 ${inProgress ? 'mt-5 sm:mt-7' : 'mt-8 sm:mt-10'}`}>
+            O puedes agregar:
+          </m.p>
+          <nav aria-label="Agregar" className="mt-3 w-full max-w-3xl">
+            <m.ul variants={staggerContainer} className="grid grid-cols-2 gap-3 sm:gap-4">
+              {ADD.map(({ to, label, Art, count }) => (
+                <li key={to}>
+                  <CardLink to={to} className="flex h-full flex-col items-center gap-1 rounded-2xl px-2 py-4 sm:py-5">
+                    <span className="mb-1 w-14 transition-transform duration-200 group-hover:-rotate-3 sm:w-[4.5rem]">
+                      <Art />
+                    </span>
+                    <span className="text-lg font-bold text-ink">
+                      <span className="sr-only">Agregar </span>
+                      {label}
+                    </span>
+                    {counts ? (
+                      <span className="tabular text-sm text-ink-2">
+                        {counts[count]} {counts[count] === 1 ? 'registrado' : 'registrados'}
+                      </span>
+                    ) : (
+                      countsLoading && <Skeleton className="h-5 w-24 rounded-full" />
+                    )}
+                  </CardLink>
+                </li>
+              ))}
+            </m.ul>
+          </nav>
+
+          <ActivitySummary />
+        </>
       )}
-
-      <m.p variants={cardEnter} className={`text-ink-2 ${inProgress ? 'mt-5 sm:mt-7' : 'mt-8 sm:mt-10'}`}>
-        O puedes agregar:
-      </m.p>
-      <nav aria-label="Agregar" className="mt-3 w-full max-w-3xl">
-        <m.ul variants={staggerContainer} className="grid grid-cols-2 gap-3 sm:gap-4">
-          {ADD.map(({ to, label, Art, count }) => (
-            <li key={to}>
-              <CardLink to={to} className="flex h-full flex-col items-center gap-1 rounded-2xl px-2 py-4 sm:py-5">
-                <span className="mb-1 w-14 transition-transform duration-200 group-hover:-rotate-3 sm:w-[4.5rem]">
-                  <Art />
-                </span>
-                <span className="text-lg font-bold text-ink">
-                  <span className="sr-only">Agregar </span>
-                  {label}
-                </span>
-                {counts ? (
-                  <span className="tabular text-sm text-ink-2">
-                    {counts[count]} {counts[count] === 1 ? 'registrado' : 'registrados'}
-                  </span>
-                ) : (
-                  countsLoading && <Skeleton className="h-5 w-24 rounded-full" />
-                )}
-              </CardLink>
-            </li>
-          ))}
-        </m.ul>
-      </nav>
-
-      <ActivitySummary />
     </m.section>
   )
 }

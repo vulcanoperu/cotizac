@@ -6,7 +6,9 @@ import { enterApp, tap } from './helpers'
 const next = (page: Page) => page.getByRole('button', { name: 'Continuar' }).click()
 
 test('inicio: saludo, accesos para agregar con contadores y actividad comercial', async ({ page }) => {
-  await enterApp(page)
+  const db = await enterApp(page)
+  // Con al menos una cotización (aquí, un borrador) ya no se muestran los primeros pasos.
+  db.quotations.push({ id: 'borrador', status: 'draft', number: null, issued_at: null, archived_at: null })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Hola, Rosa', level: 1 })).toBeVisible()
   await expect(page.getByText('¿Qué quieres hacer hoy?')).toBeVisible()

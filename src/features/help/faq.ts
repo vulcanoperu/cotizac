@@ -37,6 +37,7 @@ export const FAQ: FaqGroup[] = [
         q: '¿Cómo agrego clientes y productos?',
         a: [
           'Desde el inicio ("O puedes agregar") o desde las secciones Clientes y Productos del menú. También puedes registrar un cliente nuevo mientras creas una cotización.',
+          'Solo los registras una vez: quedan guardados y en tus próximas cotizaciones solo tienes que elegirlos.',
         ],
       },
       {

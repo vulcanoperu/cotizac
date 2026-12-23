@@ -20,7 +20,7 @@ import { playSound } from '@/lib/sound'
 import { DOCUMENT_LABEL, documentNumberError, documentTypeOf, isValidDni, isValidRuc, type DocumentType } from '@/lib/validation/peru'
 import { toast } from '@/stores/toasts'
 import { cn } from '@/utils/cn'
-import { safeReturn } from '@/utils/navigation'
+import { returnLabel, safeReturn } from '@/utils/navigation'
 import { useClient, useCreateClient, useDocumentLookup, useUpdateClient, useWarmDocumentLookup } from './hooks'
 import { clientDocumentType, clientSchema, emptyClient, type ClientFormValues } from './schema'
 
@@ -247,7 +247,7 @@ export default function ClientFormPage() {
   if (isEdit && isError) return <ErrorState error={error} onRetry={() => void refetch()} />
 
   const back = returnTo
-    ? { to: returnTo, label: 'Volver a la cotización' }
+    ? { to: returnTo, label: returnLabel(returnTo) }
     : isEdit
       ? { to: `/clientes/${id}`, label: 'Volver al cliente' }
       : { to: '/clientes', label: 'Mis clientes' }
