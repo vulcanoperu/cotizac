@@ -1,6 +1,5 @@
 import { m } from 'motion/react'
-import { ArrowRight, Check, FilePlus2, Info, Lock } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowRight, Check, FilePlus2, Package, Store, User, type LucideIcon } from 'lucide-react'
 import { BusinessTileArt, ClientsTileArt, ProductsTileArt, QuotesTileArt } from '@/components/illustrations/HomeIllustrations'
 import { cardEnter, staggerContainer } from '@/components/motion/tokens'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -9,139 +8,194 @@ import { cn } from '@/utils/cn'
 
 type StepState = 'done' | 'current' | 'pending'
 
-const STATE_LABEL: Record<StepState, string> = { done: 'Listo', current: 'Sigue este paso', pending: 'Pendiente' }
+const STATE_LABEL: Record<StepState, string> = { done: 'listo', current: 'es el que sigue', pending: 'pendiente' }
 
-interface StepProps {
-  number: number
-  state: StepState
+interface StepInfo {
+  label: string
+  Art: typeof ClientsTileArt
   title: string
   text: string
-  Art: typeof ClientsTileArt
-  /** Aún no se puede hacer (falta un paso anterior) */
-  locked?: boolean
-  children?: ReactNode
+  /** Sin destino: es el último paso (crear la cotización). */
+  action: { label: string; to?: string }
 }
 
-function Step({ number, state, title, text, Art, locked, children }: StepProps) {
+const STEPS: StepInfo[] = [
+  {
+    label: 'Negocio',
+    Art: BusinessTileArt,
+    title: 'Llena los datos de tu negocio',
+    text: 'Salen arriba en todas tus cotizaciones.',
+    action: { label: 'Llenar mis datos', to: '/configuracion/negocio?volver=/' },
+  },
+  {
+    label: 'Cliente',
+    Art: ClientsTileArt,
+    title: 'Agrega un cliente',
+    text: 'La persona o empresa a la que le vas a cotizar.',
+    action: { label: 'Agregar cliente', to: '/clientes/nuevo?volver=/' },
+  },
+  {
+    label: 'Producto',
+    Art: ProductsTileArt,
+    title: 'Agrega lo que vendes',
+    text: 'Un producto o servicio, con su precio.',
+    action: { label: 'Agregar producto', to: '/productos/nuevo?volver=/' },
+  },
+  {
+    label: 'Cotización',
+    Art: QuotesTileArt,
+    title: '¡Ya puedes cotizar!',
+    text: 'Elige tu cliente y tu producto, y listo.',
+    action: { label: 'Crear cotización' },
+  },
+]
+
+/** Camino de 4 dibujos: qué está listo, cuál sigue y cuáles faltan. Solo informa; no se toca. */
+function StepTrack({ states }: { states: StepState[] }) {
   return (
-    <m.li
-      variants={cardEnter}
-      aria-current={state === 'current' ? 'step' : undefined}
+    <ol className="grid grid-cols-4">
+      {STEPS.map(({ label, Art }, i) => {
+        const state = states[i]!
+        return (
+          <li key={label} aria-current={state === 'current' ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+            {i > 0 && (
+              <span aria-hidden="true" className={cn('absolute top-7 right-1/2 h-1 w-full -translate-y-1/2 sm:top-8', states[i - 1] === 'done' ? 'bg-success' : 'bg-line')} />
+            )}
+            <span
+              className={cn(
+                'relative z-1 flex size-14 items-center justify-center rounded-full border-2 bg-surface sm:size-16',
+                state === 'done' && 'border-success',
+                state === 'current' && 'border-primary ring-4 ring-primary-soft',
+                state === 'pending' && 'border-line',
+              )}
+            >
+              <span className={cn('w-9 sm:w-10', state === 'pending' && 'opacity-40 grayscale')}>
+                <Art />
+              </span>
+              {state === 'done' && (
+                <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-surface">
+                  <Check className="size-3.5" strokeWidth={3.5} aria-hidden="true" />
+                </span>
+              )}
+            </span>
+            <span className={cn('text-sm sm:text-base', state === 'current' ? 'font-bold text-primary' : 'font-semibold text-ink-2')}>
+              <span className="sr-only">Paso {i + 1}: </span>
+              {label}
+              <span className="sr-only"> ({STATE_LABEL[state]})</span>
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function QuoteZone({ Icon, label, state, lines }: { Icon: LucideIcon; label: string; state: StepState; lines: string[] }) {
+  return (
+    <div
       className={cn(
-        'flex flex-col gap-4 rounded-card border bg-surface p-4 sm:flex-row sm:items-center sm:p-5',
-        state === 'current' ? 'border-primary shadow-soft' : 'border-line',
+        'flex items-center gap-2.5 rounded-xl border-2 px-3 py-2',
+        state === 'done' && 'border-transparent bg-success-soft text-success-ink',
+        state === 'current' && 'border-primary bg-primary-soft text-primary-ink',
+        state === 'pending' && 'border-dashed border-line text-ink-2',
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <span className="w-14 shrink-0 sm:w-16">
-          <Art />
+      <Icon className="size-5 shrink-0" />
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block truncate text-sm font-bold">{label}</span>
+        <span className="mt-1 flex gap-1.5">
+          {lines.map((w, i) => (
+            <span key={i} className={cn('h-1.5 rounded-full', w, state === 'pending' ? 'bg-line' : 'bg-current opacity-35')} />
+          ))}
         </span>
-        <div className="min-w-0">
-          <p className={cn('flex items-center gap-1.5 text-sm font-semibold', state === 'done' ? 'text-success' : state === 'current' ? 'text-primary' : 'text-ink-2')}>
-            {state === 'done' && <Check className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
-            {locked && <Lock className="size-3.5 shrink-0" aria-hidden="true" />}
-            Paso {number} · {STATE_LABEL[state]}
-          </p>
-          <h3 className="mt-0.5 text-lg leading-snug font-bold text-ink">{title}</h3>
-          <p className="mt-0.5 text-ink-2">{text}</p>
-        </div>
+      </span>
+      {state === 'done' && <Check className="size-5 shrink-0" strokeWidth={3} />}
+    </div>
+  )
+}
+
+/** Cotización en miniatura: cada paso llena una parte, para ver dónde va cada dato. */
+function MiniQuote({ states, businessName }: { states: StepState[]; businessName?: string }) {
+  return (
+    <div aria-hidden="true" className="mx-auto flex w-full max-w-72 flex-col gap-2 rounded-2xl border border-line bg-surface p-3 shadow-lift sm:-rotate-1">
+      <QuoteZone Icon={Store} label={businessName || 'Tu negocio'} state={states[0]!} lines={['w-16', 'w-10']} />
+      <QuoteZone Icon={User} label="Tu cliente" state={states[1]!} lines={['w-20']} />
+      <QuoteZone Icon={Package} label="Lo que vendes" state={states[2]!} lines={['w-14', 'w-8']} />
+      <div className={cn('flex items-center justify-between rounded-xl px-3 py-2 text-sm font-bold', states[3] === 'current' ? 'bg-primary text-on-primary' : 'bg-surface-2 text-ink-2')}>
+        <span>Total</span>
+        <span>S/</span>
       </div>
-      {children}
-    </m.li>
+    </div>
   )
 }
 
 interface FirstStepsProps {
   businessReady: boolean
+  businessName?: string
   counts: HomeCounts
   inProgress: boolean
   onStart: () => void
 }
 
-/** Guía de primeros pasos: se muestra en el inicio hasta que el negocio tiene su primera cotización. */
-export function FirstSteps({ businessReady, counts, inProgress, onStart }: FirstStepsProps) {
+/**
+ * Guía de primeros pasos: se muestra en el inicio hasta que el negocio tiene su primera cotización.
+ * Un solo paso a la vez y un solo botón principal, para que no haya forma de equivocarse.
+ */
+export function FirstSteps({ businessReady, businessName, counts, inProgress, onStart }: FirstStepsProps) {
   const hasClient = counts.clients > 0
   const hasProduct = counts.products > 0
-  // Con una cotización a medio hacer siempre se puede continuar, aunque falte un paso.
-  const canQuote = (hasClient && hasProduct) || inProgress
-  // Se destaca un solo paso: el primero que falta. Los demás se pueden hacer en cualquier orden.
   const done = [businessReady, hasClient, hasProduct, false]
-  const next = done.indexOf(false)
-  const [businessState, clientState, productState, quoteState] = done.map((d, i): StepState => (d ? 'done' : i === next ? 'current' : 'pending')) as [StepState, StepState, StepState, StepState]
-  const variant = (s: StepState) => (s === 'current' ? 'primary' : 'secondary')
-  const arrow = (s: StepState) => s === 'current' && <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-  const action = 'w-full shrink-0 sm:w-56'
+  const current = done.indexOf(false)
+  const states = done.map((d, i): StepState => (d ? 'done' : i === current ? 'current' : 'pending'))
+  const { title, text, action } = STEPS[current]!
+  const isLast = current === STEPS.length - 1
+  // La guía nunca impide cotizar: si ya se puede, se ofrece aunque falte un paso.
+  const canSkip = !isLast && ((hasClient && hasProduct) || inProgress)
+  const quoteLabel = inProgress ? 'Continuar cotización' : 'Crear cotización'
 
   return (
-    <m.section variants={staggerContainer} aria-labelledby="first-steps-title" className="mt-7 w-full max-w-3xl text-left">
-      <m.div variants={cardEnter} className="text-center">
-        <h2 id="first-steps-title" className="text-xl font-bold tracking-tight text-ink sm:text-[1.375rem]">
-          Haz tu primera cotización en 4 pasos
-        </h2>
-        <p className="mx-auto mt-1 max-w-xl text-ink-2">Necesitas los datos de tu negocio, un cliente y un producto o servicio.</p>
+    <m.section variants={staggerContainer} aria-labelledby="first-steps-title" className="mt-2 w-full max-w-3xl">
+      <m.h2 variants={cardEnter} id="first-steps-title" className="text-lg text-ink-2">
+        Haz tu primera cotización en 4 pasos
+      </m.h2>
+
+      <m.div variants={cardEnter} className="mt-6">
+        <StepTrack states={states} />
       </m.div>
 
-      <m.ol variants={staggerContainer} className="mt-5 grid grid-cols-1 gap-3">
-        <Step
-          number={1}
-          state={businessState}
-          title="Completa los datos de tu negocio"
-          text={businessReady ? 'Ya van en la cabecera de tus cotizaciones.' : 'Nombre comercial, razón social, RUC y dirección: van en la cabecera de todas tus cotizaciones.'}
-          Art={BusinessTileArt}
-        >
-          {!businessReady && (
-            <ButtonLink to="/configuracion/negocio?volver=/" className={action} iconRight={arrow(businessState)}>
-              Completar datos
+      <m.div
+        key={current}
+        variants={cardEnter}
+        initial="initial"
+        animate="animate"
+        className="mt-6 grid grid-cols-1 items-center gap-5 rounded-card border border-line/70 bg-surface p-5 shadow-soft sm:grid-cols-2 sm:gap-8 sm:p-8"
+      >
+        <div className="order-last">
+          <MiniQuote states={states} businessName={businessName} />
+        </div>
+        <div className="sm:text-left">
+          <p className="hidden font-semibold text-primary sm:block">Paso {current + 1} de 4</p>
+          <h3 className="text-2xl leading-tight font-bold tracking-tight text-ink sm:mt-1">{title}</h3>
+          <p className="mt-1.5 text-ink-2 sm:text-lg">{text}</p>
+          {action.to ? (
+            <ButtonLink to={action.to} block className="mt-5" iconRight={<ArrowRight className="size-5 shrink-0" aria-hidden="true" />}>
+              {action.label}
             </ButtonLink>
-          )}
-        </Step>
-        <Step
-          number={2}
-          state={clientState}
-          title="Agrega un cliente"
-          text={hasClient ? 'Ya tienes a quién cotizarle.' : 'La persona o empresa que recibirá la cotización.'}
-          Art={ClientsTileArt}
-        >
-          {!hasClient && (
-            <ButtonLink to="/clientes/nuevo?volver=/" variant={variant(clientState)} className={action} iconRight={arrow(clientState)}>
-              Agregar cliente
-            </ButtonLink>
-          )}
-        </Step>
-        <Step
-          number={3}
-          state={productState}
-          title="Agrega un producto o servicio"
-          text={hasProduct ? 'Ya tienes qué cotizar.' : 'Lo que vendes, con su precio.'}
-          Art={ProductsTileArt}
-        >
-          {!hasProduct && (
-            <ButtonLink to="/productos/nuevo?volver=/" variant={variant(productState)} className={action} iconRight={arrow(productState)}>
-              Agregar producto
-            </ButtonLink>
-          )}
-        </Step>
-        <Step
-          number={4}
-          state={quoteState}
-          locked={!canQuote}
-          title="Crea tu cotización"
-          text={canQuote ? 'Elige el cliente y los productos, y queda lista para enviar.' : 'Se activa cuando tengas un cliente y un producto.'}
-          Art={QuotesTileArt}
-        >
-          {canQuote && (
-            <Button onClick={onStart} variant={variant(quoteState)} className={action} icon={<FilePlus2 className="size-5 shrink-0" aria-hidden="true" />}>
-              {inProgress ? 'Continuar cotización' : 'Crear cotización'}
+          ) : (
+            <Button onClick={onStart} block className="mt-5" icon={<FilePlus2 className="size-5 shrink-0" aria-hidden="true" />}>
+              {quoteLabel}
             </Button>
           )}
-        </Step>
-      </m.ol>
+          {canSkip && (
+            <Button onClick={onStart} variant="ghost" size="md" block className="mt-2">
+              {quoteLabel}
+            </Button>
+          )}
+        </div>
+      </m.div>
 
-      <m.p variants={cardEnter} className="mt-4 flex items-start gap-2.5 rounded-2xl bg-info-soft px-4 py-3 text-info-ink">
-        <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <span>
-          <strong className="font-bold">Todo esto se llena una sola vez.</strong> Los datos de tu negocio se repiten solos en cada cotización, y tus clientes y productos quedan guardados: la próxima vez solo tendrás que elegirlos.
-        </span>
+      <m.p variants={cardEnter} className="mx-auto mt-5 max-w-xl text-ink-2">
+        <strong className="font-bold text-ink">Se llena una sola vez.</strong> Todo queda guardado para la próxima.
       </m.p>
     </m.section>
   )

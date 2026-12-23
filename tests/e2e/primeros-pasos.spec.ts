@@ -16,19 +16,22 @@ test('primera vez: el inicio guía del negocio al cliente, al producto y a la pr
   await page.goto('/')
   const guide = page.getByRole('region', { name: 'Haz tu primera cotización en 4 pasos' })
   const current = guide.locator('[aria-current="step"]')
-  await expect(guide).toContainText('Todo esto se llena una sola vez.')
-  await expect(current).toContainText('Completa los datos de tu negocio')
+  await expect(guide).toContainText('Se llena una sola vez.')
+  await expect(current).toContainText('Negocio')
+  await expect(guide.getByRole('heading', { name: 'Llena los datos de tu negocio' })).toBeVisible()
+  // Un solo botón: no hay forma de equivocarse
+  await expect(guide.getByRole('link')).toHaveCount(1)
   await expect(guide.getByRole('button', { name: 'Crear cotización' })).toHaveCount(0)
   await expect(page.getByText('Mi actividad comercial')).toHaveCount(0)
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-1.png'), fullPage: true })
 
   // Paso 1: datos del negocio (sin RUC también vale: basta con revisarlos y guardar)
-  await tap(guide.getByRole('link', { name: 'Completar datos' }))
+  await tap(guide.getByRole('link', { name: 'Llenar mis datos' }))
   await page.getByLabel('Nombre comercial').fill('Dulces Rosa')
   await page.getByLabel('Dirección').fill('Av. Arequipa 123, Lima')
   await tap(page.getByRole('button', { name: 'Guardar y volver' }))
-  await expect(current).toContainText('Agrega un cliente')
+  await expect(current).toContainText('Cliente')
   expect(db.company).toMatchObject({ trade_name: 'Dulces Rosa', address: 'Av. Arequipa 123, Lima' })
 
   // Paso 2: al guardar el cliente se vuelve al inicio
@@ -41,8 +44,8 @@ test('primera vez: el inicio guía del negocio al cliente, al producto y a la pr
   await page.getByRole('button', { name: 'Guardar y volver' }).click()
 
   // Paso 3: producto
-  await expect(current).toContainText('Agrega un producto o servicio')
-  await expect(guide).toContainText('Paso 2 · Listo')
+  await expect(current).toContainText('Producto')
+  await expect(guide).toContainText('Paso 2: Cliente (listo)')
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-2.png'), fullPage: true })
   await tap(guide.getByRole('link', { name: 'Agregar producto' }))
@@ -54,7 +57,7 @@ test('primera vez: el inicio guía del negocio al cliente, al producto y a la pr
   await page.getByRole('button', { name: 'Guardar producto' }).click()
 
   // Paso 4: cotización
-  await expect(current).toContainText('Crea tu cotización')
+  await expect(current).toContainText('Cotización')
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-3.png'), fullPage: true })
   await tap(guide.getByRole('button', { name: 'Crear cotización' }))

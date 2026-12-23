@@ -135,9 +135,11 @@ export default function HomePage() {
       <m.h1 variants={cardEnter} id="home-title" className="text-[1.75rem] leading-tight font-bold tracking-tight text-ink sm:text-[2rem]">
         Hola{firstName && `, ${firstName}`}
       </m.h1>
-      <m.p variants={cardEnter} className="mt-2 text-lg text-ink-2">
-        {guide ? 'Te guiamos paso a paso.' : '¿Qué quieres hacer hoy?'}
-      </m.p>
+      {!guide && !undecided && (
+        <m.p variants={cardEnter} className="mt-2 text-lg text-ink-2">
+          ¿Qué quieres hacer hoy?
+        </m.p>
+      )}
 
       {undecided ? (
         <div role="status" className="mt-8 grid w-full max-w-3xl grid-cols-1 gap-3">
@@ -146,7 +148,7 @@ export default function HomePage() {
           <Skeleton className="h-32 w-full rounded-2xl" />
         </div>
       ) : guide ? (
-        <FirstSteps businessReady={businessReady} counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
+        <FirstSteps businessName={company?.tradeName} businessReady={businessReady} counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
       ) : (
         <>
           <m.div variants={cardEnter} className="mt-8 w-full max-w-lg sm:mt-9">
