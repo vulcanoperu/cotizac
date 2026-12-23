@@ -117,11 +117,16 @@ export interface QuoteLineInput {
   discountValue: string
 }
 
+/** Cliente escrito a mano en una cotización en blanco (no se registra en Clientes). */
+export type ManualClient = Pick<Client, 'name' | 'documentNumber' | 'phone' | 'email' | 'address'>
+
 export interface QuoteDraft {
   quotationId: string | null // si se está editando un borrador guardado o una emitida
   /** Número de la cotización EMITIDA que se está editando (conserva su número). */
   editingNumber?: string | null
   clientId: string | null
+  /** Cotización en blanco: cliente escrito a mano (entonces no hay `clientId`). */
+  manualClient?: ManualClient | null
   currency: Currency
   taxMode: TaxMode
   taxRate: string
@@ -170,7 +175,9 @@ export interface StatusChange {
 export interface Quotation {
   id: string
   companyId: string
-  clientId: string
+  /** Cliente registrado (null si se escribió a mano: ver `clientData`) */
+  clientId: string | null
+  clientData: QuotationSnapshot['client'] | null
   number: string | null // null mientras sea borrador
   /** Correlativo numérico del número (null en borradores) */
   numberSeq: number | null

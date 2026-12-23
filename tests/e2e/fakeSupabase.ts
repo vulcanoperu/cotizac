@@ -223,7 +223,8 @@ export function createFakeDb(opts: { user?: FakeUser; empty?: boolean } = {}): F
 
 export interface DraftInput {
   quotationId: string | null
-  clientId: string
+  clientId: string | null
+  manualClient?: { name: string; documentNumber: string; phone: string; email: string; address: string } | null
   currency: string
   taxMode: 'excluded' | 'included' | 'none'
   taxRate: string
@@ -244,8 +245,9 @@ class RpcError extends Error {
 }
 
 function upsertDraft(db: FakeDb, d: DraftInput, allowIssued = false): Row {
-  const c = db.clients.find((x) => x.id === d.clientId)
-  if (!c) throw new RpcError('invalid_client')
+  const mc = d.manualClient
+  const c = mc ? null : db.clients.find((x) => x.id === d.clientId)
+  if (mc ? !mc.name.trim() : !c) throw new RpcError('invalid_client')
   if (d.validUntil < d.issueDate) throw new RpcError('invalid_dates')
   const lines = d.lines.filter((l) => l.name.trim() !== '')
   const t = calculateTotals({ lines, globalDiscountType: d.globalDiscountType, globalDiscountValue: d.globalDiscountValue, taxMode: d.taxMode, taxRate: d.taxRate })
@@ -254,8 +256,9 @@ function upsertDraft(db: FakeDb, d: DraftInput, allowIssued = false): Row {
   if (q && q.status !== 'draft' && !allowIssued) throw new RpcError('already_issued')
   if (q?.archived_at) throw new RpcError('archived')
   const fields: Row = {
-    client_id: c.id,
-    client_name: c.name,
+    client_id: c?.id ?? null,
+    client_data: mc ? { kind: mc.documentNumber.length === 11 ? 'company' : 'person', ...mc, name: mc.name.trim(), contactName: '' } : null,
+    client_name: mc ? mc.name.trim() : c!.name,
     currency: d.currency,
     tax_mode: d.taxMode,
     tax_rate: d.taxRate || '0',
@@ -328,12 +331,12 @@ export function issue(db: FakeDb, d: DraftInput): string {
 const formatNumber = (db: FakeDb, seq: number) => `${db.settings.number_prefix}${String(seq).padStart(4, '0')}`
 
 function snapshot(db: FakeDb, q: Row): Row {
-  const c = db.clients.find((x) => x.id === q.client_id)!
+  const c = db.clients.find((x) => x.id === q.client_id)
   const co = db.company
   return {
     templateVersion: 1,
     issuer: { tradeName: co.trade_name, legalName: co.legal_name, ruc: co.ruc, address: co.address, phone: co.phone, email: co.email, logoPath: co.logo_path, bankInfo: co.bank_info, brandColor: co.brand_color },
-    client: { kind: c.kind, name: c.name, documentNumber: c.document_number, phone: c.phone, email: c.email, address: c.address, contactName: c.contact_name },
+    client: c ? { kind: c.kind, name: c.name, documentNumber: c.document_number, phone: c.phone, email: c.email, address: c.address, contactName: c.contact_name } : q.client_data,
   }
 }
 

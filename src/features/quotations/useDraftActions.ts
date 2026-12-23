@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toUserError } from '@/lib/errors'
 import { toast } from '@/stores/toasts'
-import { draftIssues, useDraft } from './draftStore'
+import { draftIssues, hasClient, useDraft } from './draftStore'
 import { useIssueQuotation, useSaveDraft, useUpdateIssued } from './hooks'
 
 /**
@@ -30,9 +30,9 @@ export function useDraftActions() {
     const d = useDraft.getState().draft
     if (!d) return
     if (d.editingNumber) return saveChanges()
-    if (!d.clientId) {
+    if (!hasClient(d)) {
       setShowErrors(true)
-      toast.error('Elige un cliente primero', 'Así sabremos para quién es el borrador.')
+      toast.error(d.manualClient ? 'Revisa los datos de tu cliente' : 'Elige un cliente primero', 'Así sabremos para quién es el borrador.')
       return
     }
     try {

@@ -13,6 +13,7 @@ import { useClient } from '@/features/clients/hooks'
 import { useCompany } from '@/features/settings/hooks'
 import { playSound } from '@/lib/sound'
 import { ClientPicker } from '../components/ClientPicker'
+import { ManualClientForm } from '../components/ManualClientForm'
 import { ItemsSection } from '../components/ItemsSection'
 import { MetaFields } from '../components/MetaFields'
 import { MobileTotalBar } from '../components/MobileTotalBar'
@@ -20,7 +21,8 @@ import { QuotationDocument } from '../components/QuotationDocument'
 import { TaxCurrencyFields } from '../components/TaxCurrencyFields'
 import { TotalsSummary } from '../components/TotalsSummary'
 import { modelFromDraft } from '../documentModel'
-import { useDraft, useDraftTotals } from '../draftStore'
+import { hasClient, useDraft, useDraftTotals } from '../draftStore'
+import { manualClientErrors } from '../manualClient'
 import { useDraftActions } from '../useDraftActions'
 import { usePrefetchWizardLists } from '../hooks'
 import { useEnsureDraft } from '../useEnsureDraft'
@@ -49,7 +51,7 @@ export default function WizardPage() {
 
   if (index === -1) return <Navigate to="/cotizaciones/nueva/cliente" replace />
   // Proteger pasos: no se puede revisar sin cliente
-  if (draft && index > 0 && !draft.clientId) return <Navigate to="/cotizaciones/nueva/cliente" replace />
+  if (draft && index > 0 && !hasClient(draft)) return <Navigate to="/cotizaciones/nueva/cliente" replace />
 
   const goTo = (i: number) => {
     navigate(`/cotizaciones/nueva/${STEPS[i]!.slug}`)
@@ -57,7 +59,7 @@ export default function WizardPage() {
   }
 
   const next = () => {
-    if (index === 0 && !draft?.clientId) {
+    if (index === 0 && !hasClient(draft)) {
       actions.setShowErrors(true)
       playSound('error')
       return
@@ -73,13 +75,15 @@ export default function WizardPage() {
 
   const step = STEPS[index]!
   const showErr = actions.showErrors
+  const manual = draft?.manualClient
+  const clientName = manual ? manual.name.trim() : client?.name
   const itemsCount = draft?.lines.length ?? 0
 
   return (
     <div>
       <PageHeader
         back={{ to: '/cotizaciones', label: 'Mis cotizaciones' }}
-        title={actions.editingNumber ? `Editar cotización ${actions.editingNumber}` : draft?.quotationId ? 'Editar borrador' : 'Nueva cotización'}
+        title={actions.editingNumber ? `Editar cotización ${actions.editingNumber}` : draft?.quotationId ? 'Editar borrador' : manual ? 'Cotización en blanco' : 'Nueva cotización'}
         description="Tu avance se guarda solo en este dispositivo mientras trabajas."
       />
 
@@ -97,15 +101,19 @@ export default function WizardPage() {
             {step.slug === 'cliente' && (
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <div>
-                  <ClientPicker
-                    selectedId={draft.clientId}
-                    returnTo="/cotizaciones/nueva/productos"
-                    onSelect={(id) => {
-                      store.setClient(id)
-                      actions.setShowErrors(false)
-                    }}
-                  />
-                  {showErr && !draft.clientId && (
+                  {manual ? (
+                    <ManualClientForm value={manual} errors={showErr ? manualClientErrors(manual) : {}} onChange={store.setManualClient} onPickSaved={store.pickSavedClient} />
+                  ) : (
+                    <ClientPicker
+                      selectedId={draft.clientId}
+                      returnTo="/cotizaciones/nueva/productos"
+                      onSelect={(id) => {
+                        store.setClient(id)
+                        actions.setShowErrors(false)
+                      }}
+                    />
+                  )}
+                  {showErr && !manual && !draft.clientId && (
                     <p role="alert" className="mt-3 font-semibold text-danger">
                       Elige un cliente para continuar.
                     </p>
@@ -113,7 +121,7 @@ export default function WizardPage() {
                 </div>
                 <aside className="hidden flex-col items-center text-center lg:flex">
                   <PeopleArt className="w-48" />
-                  <p className="mt-2 text-ink-2">Elige un cliente de tu lista o registra uno nuevo. Volverás aquí sin perder nada.</p>
+                  <p className="mt-2 text-ink-2">{manual ? 'Escribe los datos solo para esta cotización. No se guardarán en tu lista de clientes.' : 'Elige un cliente de tu lista o registra uno nuevo. Volverás aquí sin perder nada.'}</p>
                 </aside>
               </div>
             )}
@@ -170,7 +178,7 @@ export default function WizardPage() {
                     <div className="mb-4 flex items-center gap-3">
                       <DocumentArt className="w-14" animated={false} />
                       <div>
-                        <p className="font-semibold text-ink-2">Para {client?.name ?? '…'}</p>
+                        <p className="font-semibold text-ink-2">Para {clientName ?? '…'}</p>
                         <p className="text-sm text-ink-2">
                           {itemsCount} {itemsCount === 1 ? 'ítem' : 'ítems'}
                         </p>

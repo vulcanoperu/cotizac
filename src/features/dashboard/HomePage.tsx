@@ -7,13 +7,14 @@ import { CardLink } from '@/components/ui/Card'
 import { ButtonLink } from '@/components/ui/Button'
 import { isBusinessReady, missingBusinessData } from '@/features/settings/businessData'
 import { useCompany, useProfile } from '@/features/settings/hooks'
-import { useDraft } from '@/features/quotations/draftStore'
-import { isDraftInProgress, useStartQuotation } from '@/features/quotations/useStartQuotation'
+import { isDraftInProgress, useDraft } from '@/features/quotations/draftStore'
+import { useStartQuotation } from '@/features/quotations/useStartQuotation'
 import { CURRENCY_SYMBOL, formatAmount } from '@/lib/currency/format'
 import { isZeroMoney, toDecimal } from '@/lib/currency/money'
 import { PERIOD_LABEL, type PeriodKey } from '@/lib/dates'
 import { remembersQuotations, type HomeCounts, type MoneyByCurrency } from '@/services/api'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { BlankQuoteLink } from './BlankQuoteLink'
 import { FirstSteps } from './FirstSteps'
 import { useActivity, useHomeCounts } from './hooks'
 
@@ -148,7 +149,7 @@ export default function HomePage() {
           <Skeleton className="h-32 w-full rounded-2xl" />
         </div>
       ) : guide ? (
-        <FirstSteps businessName={company?.tradeName} businessReady={businessReady} counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
+        <FirstSteps businessName={company?.tradeName} businessReady={businessReady} counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} onStartBlank={() => void start({ blank: true })} />
       ) : (
         <>
           <m.div variants={cardEnter} className="mt-8 w-full max-w-lg sm:mt-9">
@@ -164,6 +165,8 @@ export default function HomePage() {
             </m.button>
           </m.div>
 
+          {!inProgress && <BlankQuoteLink onStart={() => void start({ blank: true })} className="mt-2" />}
+
           {inProgress && (
             <m.p variants={cardEnter} className="mt-1 text-sm text-ink-2">
               Tienes una cotización pendiente.{' '}
@@ -177,7 +180,7 @@ export default function HomePage() {
             </m.p>
           )}
 
-          <m.p variants={cardEnter} className={`text-ink-2 ${inProgress ? 'mt-5 sm:mt-7' : 'mt-8 sm:mt-10'}`}>
+          <m.p variants={cardEnter} className={`text-ink-2 ${inProgress ? 'mt-5 sm:mt-7' : 'mt-5 sm:mt-7'}`}>
             O puedes agregar:
           </m.p>
           <nav aria-label="Agregar" className="mt-3 w-full max-w-3xl">

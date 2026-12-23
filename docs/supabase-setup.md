@@ -17,7 +17,7 @@ Tiempo estimado: 20 minutos.
 
 ## 2. Crear las tablas y la seguridad
 
-Hay once archivos de migración en `supabase/migrations/`. Aplícalos **en orden** (por la fecha del nombre) y **una sola vez** cada uno.
+Hay catorce archivos de migración en `supabase/migrations/`. Aplícalos **en orden** (por la fecha del nombre) y **una sola vez** cada uno.
 
 **Opción A: editor SQL (la más simple).**
 
@@ -34,6 +34,7 @@ Hay once archivos de migración en `supabase/migrations/`. Aplícalos **en orden
 11. Repite con `supabase/migrations/20261208000000_open_signup.sql` (registro abierto: cualquiera crea su cuenta sola).
 12. Repite con `supabase/migrations/20261209000000_admin_panel.sql` (panel de administración: pagos y planes de cada cuenta).
 13. Repite con `supabase/migrations/20261209000100_service_role_read.sql` (lectura para la llave secreta: solo la usa el visor local `visualize/`).
+14. Repite con `supabase/migrations/20261222000000_blank_quotations.sql` (cotización en blanco: cliente escrito a mano). Aplícala **antes** de publicar la versión de la app que la usa.
 
 Cuando se agregue una migración nueva, aplica solo esa: las anteriores ya están en tu proyecto.
 

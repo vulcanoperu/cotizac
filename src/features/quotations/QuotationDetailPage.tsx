@@ -38,7 +38,7 @@ export default function QuotationDetailPage() {
   const navigate = useNavigate()
   const { data: q, isLoading, isError, error, refetch } = useQuotation(id)
   const { data: company } = useCompany()
-  const { data: client } = useClient(q?.clientId)
+  const { data: client } = useClient(q?.clientId ?? undefined)
   const duplicate = useDuplicateQuotation()
   const del = useDeleteQuotation()
   const archive = useArchiveQuotation()

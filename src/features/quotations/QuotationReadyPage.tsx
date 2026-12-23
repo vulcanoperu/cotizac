@@ -26,7 +26,7 @@ export default function QuotationReadyPage() {
   const justIssued = Boolean((location.state as { justIssued?: boolean } | null)?.justIssued)
   const { data: q, isLoading, isError, error, refetch } = useQuotation(id)
   const { data: company } = useCompany()
-  const { data: client } = useClient(q?.clientId)
+  const { data: client } = useClient(q?.clientId ?? undefined)
   const start = useStartQuotation()
   const celebrated = usePreferences((s) => s.celebratedFirstQuote)
   const fired = useRef(false)

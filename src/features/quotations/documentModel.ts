@@ -1,6 +1,7 @@
 import { calculateTotals } from '@/lib/currency/money'
 import type { Client, Company, Currency, QuotationSnapshot, QuoteDraft, TaxMode } from '@/types/domain'
 import type { QuotationRow } from '@/services/api'
+import { manualClientSnapshot } from './manualClient'
 
 /**
  * Modelo único del documento de cotización. Lo usan la vista previa HTML
@@ -70,7 +71,7 @@ export function modelFromQuotation(q: QuotationRow, fallbackIssuer: Company, fal
     taxMode: q.taxMode,
     taxRate: q.taxRate,
     issuer: q.snapshot?.issuer ?? issuerFromCompany(fallbackIssuer),
-    client: q.snapshot?.client ?? (fallbackClient ? clientSnapshot(fallbackClient) : { kind: 'person', name: q.clientName, documentNumber: '', phone: '', email: '', address: '', contactName: '' }),
+    client: q.snapshot?.client ?? q.clientData ?? (fallbackClient ? clientSnapshot(fallbackClient) : { kind: 'person', name: q.clientName, documentNumber: '', phone: '', email: '', address: '', contactName: '' }),
     items: q.items.map((it) => ({
       name: it.name,
       description: it.description,
@@ -103,7 +104,7 @@ export function modelFromDraft(d: QuoteDraft, company: Company, client: Client |
     taxMode: d.taxMode,
     taxRate: d.taxRate,
     issuer: issuerFromCompany(company),
-    client: client ? clientSnapshot(client) : { kind: 'person', name: 'Sin cliente', documentNumber: '', phone: '', email: '', address: '', contactName: '' },
+    client: d.manualClient ? manualClientSnapshot(d.manualClient) : client ? clientSnapshot(client) : { kind: 'person', name: 'Sin cliente', documentNumber: '', phone: '', email: '', address: '', contactName: '' },
     items: lines.map((l, i) => ({
       name: l.name,
       description: l.description,

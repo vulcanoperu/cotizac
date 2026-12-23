@@ -69,6 +69,13 @@ export const FAQ: FaqGroup[] = [
     title: 'Cotizaciones',
     items: [
       {
+        q: '¿Puedo cotizar sin registrar un cliente ni un producto?',
+        a: [
+          'Sí. En el inicio toca "Haz una cotización en blanco" y escribe todo a mano: el nombre de tu cliente, lo que vendes y el precio. Se numera, se descarga y se envía igual que las demás.',
+          'Esos datos quedan solo en esa cotización. Si vas a volver a cotizarle a la misma persona, te conviene registrarla en Clientes para no escribirlos otra vez.',
+        ],
+      },
+      {
         q: '¿Qué significa cada estado?',
         a: [
           'Borrador: aún no tiene número. Emitida: ya tiene número, pero todavía no marcaste que la enviaste. Enviada: tu cliente ya la recibió. Aceptada o Rechazada: la respuesta de tu cliente. Vencida: pasó su fecha de validez sin respuesta.',

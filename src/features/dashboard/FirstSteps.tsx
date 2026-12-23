@@ -3,6 +3,7 @@ import { ArrowRight, Check, FilePlus2, Package, Store, User, type LucideIcon } f
 import { BusinessTileArt, ClientsTileArt, ProductsTileArt, QuotesTileArt } from '@/components/illustrations/HomeIllustrations'
 import { cardEnter, staggerContainer } from '@/components/motion/tokens'
 import { Button, ButtonLink } from '@/components/ui/Button'
+import { BlankQuoteLink } from './BlankQuoteLink'
 import type { HomeCounts } from '@/services/api'
 import { cn } from '@/utils/cn'
 
@@ -135,13 +136,14 @@ interface FirstStepsProps {
   counts: HomeCounts
   inProgress: boolean
   onStart: () => void
+  onStartBlank: () => void
 }
 
 /**
  * Guía de primeros pasos: se muestra en el inicio hasta que el negocio tiene su primera cotización.
  * Un solo paso a la vez y un solo botón principal, para que no haya forma de equivocarse.
  */
-export function FirstSteps({ businessReady, businessName, counts, inProgress, onStart }: FirstStepsProps) {
+export function FirstSteps({ businessReady, businessName, counts, inProgress, onStart, onStartBlank }: FirstStepsProps) {
   const hasClient = counts.clients > 0
   const hasProduct = counts.products > 0
   const done = [businessReady, hasClient, hasProduct, false]
@@ -197,6 +199,8 @@ export function FirstSteps({ businessReady, businessName, counts, inProgress, on
       <m.p variants={cardEnter} className="mx-auto mt-5 max-w-xl text-ink-2">
         <strong className="font-bold text-ink">Se llena una sola vez.</strong> Todo queda guardado para la próxima.
       </m.p>
+      {/* Con una cotización a medio hacer no se ofrece: empezar otra borraría ese avance. */}
+      {!inProgress && <BlankQuoteLink onStart={onStartBlank} className="mt-1" />}
     </m.section>
   )
 }

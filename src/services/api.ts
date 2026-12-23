@@ -83,7 +83,7 @@ const MESSAGES: Record<string, (detail: string[]) => AppError> = {
   already_issued: () => new AppError('invalid', 'Esta cotización ya fue emitida', 'Para cambiarla, ábrela y usa “Editar cotización”.'),
   not_issued: () => new AppError('invalid', 'Esta cotización es un borrador', 'Ábrela y usa “Continuar editando”.'),
   empty_quotation: () => new AppError('invalid', 'Agrega al menos un producto', 'Tu cotización necesita al menos un ítem.'),
-  invalid_client: () => new AppError('invalid', 'Elige un cliente', 'Selecciona para quién es esta cotización.'),
+  invalid_client: () => new AppError('invalid', 'Elige un cliente', 'Elige o escribe para quién es esta cotización.'),
   invalid_dates: () => new AppError('invalid', 'Revisa las fechas', 'La fecha de vencimiento no puede ser anterior a la fecha de emisión.'),
   invalid_status: () => new AppError('invalid', 'No se puede cambiar el estado', 'Primero emite la cotización.'),
   not_deletable: () => new AppError('invalid', 'Esta cotización no se puede eliminar', 'Ya se la enviaste a tu cliente. Puedes archivarla: se oculta de tu lista y conserva su número.'),
@@ -918,7 +918,8 @@ interface DbSnapshot {
 interface QuotationDbRow {
   id: string
   company_id: string
-  client_id: string
+  client_id: string | null
+  client_data: QuotationSnapshot['client'] | null
   client_name: string
   number: string | null
   status: QuotationStatus
@@ -949,7 +950,7 @@ interface QuotationDbRow {
 }
 
 const QUOTATION_COLUMNS =
-  'id, company_id, client_id, client_name, number, status, currency, tax_mode, tax_rate::text, global_discount_type, global_discount_value::text, ' +
+  'id, company_id, client_id, client_data, client_name, number, status, currency, tax_mode, tax_rate::text, global_discount_type, global_discount_value::text, ' +
   'items_total::text, global_discount::text, subtotal::text, tax::text, total::text, issue_date, valid_until, terms, payment_method, notes, ' +
   'snapshot, issued_at, created_at, updated_at, duplicated_from, number_seq, archived_at'
 
@@ -989,6 +990,7 @@ async function toQuotation(r: QuotationDbRow, withLogo: boolean): Promise<Quotat
     id: r.id,
     companyId: r.company_id,
     clientId: r.client_id,
+    clientData: r.client_data ?? null,
     clientName: r.snapshot?.client.name ?? r.client_name,
     number: r.number,
     numberSeq: r.number_seq ?? null,
