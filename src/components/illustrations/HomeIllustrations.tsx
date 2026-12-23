@@ -23,6 +23,33 @@ function Shadow({ id }: { id: string }) {
   )
 }
 
+/** Tienda con toldo verde. */
+export function BusinessTileArt({ className }: IconProps) {
+  const ids = useIds()
+  return (
+    <svg viewBox="0 0 80 80" className={cn('h-auto w-full', className)} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={ids.a} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5FD6AE" />
+          <stop offset="1" stopColor="#1F9E73" />
+        </linearGradient>
+        <linearGradient id={ids.b} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F1FBF7" />
+          <stop offset="1" stopColor="#C5EBDC" />
+        </linearGradient>
+        <Shadow id={ids.s} />
+      </defs>
+      <g filter={`url(#${ids.s})`}>
+        <path d="M16 34 H64 V65 a4 4 0 0 1 -4 4 H20 a4 4 0 0 1 -4 -4Z" fill={`url(#${ids.b})`} />
+        <rect x="23" y="45" width="16" height="13" rx="2.5" fill="#8FD9BE" />
+        <path d="M45 69 V48 a3 3 0 0 1 3 -3 h7 a3 3 0 0 1 3 3 V69Z" fill="#1F9E73" />
+        <path d="M18 13 H62 a4 4 0 0 1 3.8 2.8 L71 33 a7.75 7.75 0 0 1 -15.5 0 a7.75 7.75 0 0 1 -15.5 0 a7.75 7.75 0 0 1 -15.5 0 a7.75 7.75 0 0 1 -15.5 0 L14.200 15.800 A4 4 0 0 1 18 13Z" fill={`url(#${ids.a})`} />
+        <path d="M27 13 L24.500 33 M40 13 V33 M53 13 L55.500 33" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" fill="none" />
+      </g>
+    </svg>
+  )
+}
+
 /** Dos personas moradas. */
 export function ClientsTileArt({ className }: IconProps) {
   const ids = useIds()

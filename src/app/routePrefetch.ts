@@ -30,6 +30,7 @@ function run(url: URL): void {
   switch (url.pathname) {
     case '/':
       fetch(qk.homeCounts, api.getHomeCounts)
+      void queryClient.prefetchQuery({ queryKey: qk.company, queryFn: api.getCompany, staleTime: 5 * 60_000 })
       fetch(qk.activity('this-month'), () => api.getActivity('this-month'))
       break
     case '/clientes': {

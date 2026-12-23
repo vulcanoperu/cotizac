@@ -11,19 +11,27 @@ async function audit(page: Page) {
   expect(r.violations.map((v) => v.id)).toEqual([])
 }
 
-test('primera vez: el inicio guía de cliente a producto y a la primera cotización', async ({ page }, info) => {
+test('primera vez: el inicio guía del negocio al cliente, al producto y a la primera cotización', async ({ page }, info) => {
   const db = await enterApp(page, { empty: true })
   await page.goto('/')
-  const guide = page.getByRole('region', { name: 'Haz tu primera cotización en 3 pasos' })
+  const guide = page.getByRole('region', { name: 'Haz tu primera cotización en 4 pasos' })
   const current = guide.locator('[aria-current="step"]')
-  await expect(guide).toContainText('Solo los registras una vez.')
-  await expect(current).toContainText('Agrega un cliente')
+  await expect(guide).toContainText('Todo esto se llena una sola vez.')
+  await expect(current).toContainText('Completa los datos de tu negocio')
   await expect(guide.getByRole('button', { name: 'Crear cotización' })).toHaveCount(0)
   await expect(page.getByText('Mi actividad comercial')).toHaveCount(0)
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-1.png'), fullPage: true })
 
-  // Paso 1: al guardar el cliente se vuelve al inicio
+  // Paso 1: datos del negocio (sin RUC también vale: basta con revisarlos y guardar)
+  await tap(guide.getByRole('link', { name: 'Completar datos' }))
+  await page.getByLabel('Nombre comercial').fill('Dulces Rosa')
+  await page.getByLabel('Dirección').fill('Av. Arequipa 123, Lima')
+  await tap(page.getByRole('button', { name: 'Guardar y volver' }))
+  await expect(current).toContainText('Agrega un cliente')
+  expect(db.company).toMatchObject({ trade_name: 'Dulces Rosa', address: 'Av. Arequipa 123, Lima' })
+
+  // Paso 2: al guardar el cliente se vuelve al inicio
   await tap(guide.getByRole('link', { name: 'Agregar cliente' }))
   await expect(page.getByRole('heading', { name: 'Agregar cliente' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Volver al inicio/ })).toBeVisible()
@@ -32,9 +40,9 @@ test('primera vez: el inicio guía de cliente a producto y a la primera cotizaci
   await next(page)
   await page.getByRole('button', { name: 'Guardar y volver' }).click()
 
-  // Paso 2: producto
+  // Paso 3: producto
   await expect(current).toContainText('Agrega un producto o servicio')
-  await expect(guide).toContainText('Paso 1 · Listo')
+  await expect(guide).toContainText('Paso 2 · Listo')
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-2.png'), fullPage: true })
   await tap(guide.getByRole('link', { name: 'Agregar producto' }))
@@ -45,7 +53,7 @@ test('primera vez: el inicio guía de cliente a producto y a la primera cotizaci
   await next(page)
   await page.getByRole('button', { name: 'Guardar producto' }).click()
 
-  // Paso 3: cotización
+  // Paso 4: cotización
   await expect(current).toContainText('Crea tu cotización')
   await audit(page)
   await page.screenshot({ path: info.outputPath('paso-3.png'), fullPage: true })
@@ -62,4 +70,20 @@ test('primera vez: el inicio guía de cliente a producto y a la primera cotizaci
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Mi actividad comercial' })).toBeVisible()
   await expect(guide).toHaveCount(0)
+})
+
+test('con cotizaciones y datos del negocio incompletos, el inicio avisa qué falta', async ({ page }, info) => {
+  const db = await enterApp(page)
+  db.quotations.push({ id: 'borrador', status: 'draft', number: null, issued_at: null, archived_at: null })
+  await page.goto('/')
+  const notice = page.getByRole('region', { name: 'Completa los datos de tu negocio' })
+  await expect(notice).toContainText('Falta: razón social, RUC, dirección y teléfono o correo.')
+  await audit(page)
+  await page.screenshot({ path: info.outputPath('aviso.png') })
+  await tap(notice.getByRole('link', { name: 'Completar datos' }))
+  // Un negocio sin RUC guarda lo que tiene y no se le insiste más.
+  await page.getByLabel('Teléfono').fill('987654321')
+  await tap(page.getByRole('button', { name: 'Guardar y volver' }))
+  await expect(page.getByRole('region', { name: 'Mi actividad comercial' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
 })

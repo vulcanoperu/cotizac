@@ -474,6 +474,16 @@ export function remembersQuotations(): boolean {
   return Boolean(userId && readLocal(userId, 'hasQuotations'))
 }
 
+/** Si la persona ya revisó y guardó los datos de su negocio en este dispositivo. */
+export function businessReviewed(): boolean {
+  const { userId } = useSession.getState()
+  return Boolean(userId && readLocal(userId, 'businessReviewed'))
+}
+
+export function markBusinessReviewed(): void {
+  writeLocal(currentUserId(), 'businessReviewed', true)
+}
+
 // ───────────────────────── Clientes ─────────────────────────
 
 export type ClientInput = Omit<Client, 'id' | 'companyId' | 'archived' | 'createdAt' | 'updatedAt'>

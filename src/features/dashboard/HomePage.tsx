@@ -1,10 +1,12 @@
 import { m } from 'motion/react'
-import { ArrowRight, ChevronDown, FilePlus2 } from 'lucide-react'
+import { ArrowRight, ChevronDown, FilePlus2, Store } from 'lucide-react'
 import { useState } from 'react'
 import { ClientsTileArt, ProductsTileArt } from '@/components/illustrations/HomeIllustrations'
 import { cardEnter, pressTap, staggerContainer } from '@/components/motion/tokens'
 import { CardLink } from '@/components/ui/Card'
-import { useProfile } from '@/features/settings/hooks'
+import { ButtonLink } from '@/components/ui/Button'
+import { isBusinessReady, missingBusinessData } from '@/features/settings/businessData'
+import { useCompany, useProfile } from '@/features/settings/hooks'
 import { useDraft } from '@/features/quotations/draftStore'
 import { isDraftInProgress, useStartQuotation } from '@/features/quotations/useStartQuotation'
 import { CURRENCY_SYMBOL, formatAmount } from '@/lib/currency/format'
@@ -85,6 +87,32 @@ function ActivitySummary() {
   )
 }
 
+const LIST = new Intl.ListFormat('es', { type: 'conjunction' })
+
+/** Aviso mientras falten datos en la cabecera de las cotizaciones. */
+function BusinessNotice({ missing }: { missing: string[] }) {
+  return (
+    <m.section
+      variants={cardEnter}
+      aria-labelledby="business-notice-title"
+      className="mt-6 flex w-full max-w-3xl flex-col gap-4 rounded-2xl bg-warning-soft p-4 text-left text-warning-ink sm:flex-row sm:items-center sm:p-5"
+    >
+      <div className="flex min-w-0 flex-1 gap-3">
+        <Store className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
+        <div>
+          <h2 id="business-notice-title" className="font-bold">
+            Completa los datos de tu negocio
+          </h2>
+          <p>Van en la cabecera de todas tus cotizaciones y los llenas una sola vez. Falta: {LIST.format(missing)}.</p>
+        </div>
+      </div>
+      <ButtonLink to="/configuracion/negocio?volver=/" variant="secondary" size="md" className="shrink-0">
+        Completar datos
+      </ButtonLink>
+    </m.section>
+  )
+}
+
 /**
  * Inicio: saludo, acción principal, accesos para agregar y actividad comercial del período.
  * Mientras el negocio no tiene ninguna cotización, en su lugar se muestra la guía de primeros pasos.
@@ -96,9 +124,11 @@ export default function HomePage() {
   const inProgress = isDraftInProgress(draft)
   const firstName = profile?.fullName.trim().split(/\s+/)[0] ?? ''
   const { data: counts, isLoading: countsLoading } = useHomeCounts()
+  const { data: company, isLoading: companyLoading } = useCompany()
+  const businessReady = !company || isBusinessReady(company)
   const guide = counts?.quotations === 0
   // Aún no se sabe si es su primera vez: se espera un instante para no mostrar un inicio y cambiarlo por otro.
-  const undecided = countsLoading && !remembersQuotations()
+  const undecided = (countsLoading && !remembersQuotations()) || (guide && companyLoading)
 
   return (
     <m.section variants={staggerContainer} initial="initial" animate="animate" aria-labelledby="home-title" className="flex flex-col items-center pt-2 text-center sm:pt-8">
@@ -116,7 +146,7 @@ export default function HomePage() {
           <Skeleton className="h-32 w-full rounded-2xl" />
         </div>
       ) : guide ? (
-        <FirstSteps counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
+        <FirstSteps businessReady={businessReady} counts={counts} inProgress={inProgress} onStart={() => void start({ fresh: !inProgress })} />
       ) : (
         <>
           <m.div variants={cardEnter} className="mt-8 w-full max-w-lg sm:mt-9">
@@ -172,6 +202,8 @@ export default function HomePage() {
               ))}
             </m.ul>
           </nav>
+
+          {company && !businessReady && <BusinessNotice missing={missingBusinessData(company)} />}
 
           <ActivitySummary />
         </>

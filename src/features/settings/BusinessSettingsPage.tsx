@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, Mail, MapPin, Phone, Store } from 'lucide-react'
 import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useNavigate, useSearchParams } from 'react-router'
 import { DocumentNumberField } from '@/components/forms/DocumentNumberField'
 import { TextArea, TextField } from '@/components/forms/Field'
 import { ColorSwatches } from '@/components/forms/ColorSwatches'
@@ -11,11 +12,16 @@ import { PageHeader } from '@/components/navigation/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { toUserError } from '@/lib/errors'
+import { markBusinessReviewed } from '@/services/api'
 import { toast } from '@/stores/toasts'
+import { returnLabel, safeReturn } from '@/utils/navigation'
 import { useCompany, useUpdateCompany } from './hooks'
 import { businessSchema, type BusinessValues } from './schemas'
 
 export default function BusinessSettingsPage() {
+  const [params] = useSearchParams()
+  const returnTo = safeReturn(params.get('volver'))
+  const navigate = useNavigate()
   const { data: company, isLoading } = useCompany()
   const update = useUpdateCompany()
   const form = useForm<BusinessValues>({ resolver: zodResolver(businessSchema) })
@@ -34,7 +40,9 @@ export default function BusinessSettingsPage() {
       const saved = await update.mutateAsync(values)
       const { tradeName, legalName, ruc, address, phone, email, bankInfo, logoDataUrl, brandColor } = saved
       reset({ tradeName, legalName, ruc, address, phone, email, bankInfo, logoDataUrl, brandColor })
+      markBusinessReviewed()
       toast.success('¡Todo listo!', 'Guardamos los datos de tu negocio.')
+      if (returnTo) navigate(returnTo, { replace: true })
     } catch (e) {
       const err = toUserError(e)
       toast.error(err.title, err.message)
@@ -43,7 +51,7 @@ export default function BusinessSettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={{ to: '/configuracion', label: 'Configuración' }} title="Mi negocio" description="Estos datos aparecen en tus nuevas cotizaciones. Las ya emitidas no cambian." />
+      <PageHeader back={returnTo ? { to: returnTo, label: returnLabel(returnTo) } : { to: '/configuracion', label: 'Configuración' }} title="Mi negocio" description="Van en la cabecera de todas tus cotizaciones nuevas: los llenas una sola vez. Las ya emitidas no cambian." />
       {isLoading ? (
         <Skeleton className="h-[36rem] rounded-card" />
       ) : (
@@ -61,7 +69,7 @@ export default function BusinessSettingsPage() {
           <TextArea label="Datos bancarios" optional rows={3} placeholder="Banco, número de cuenta, CCI, Yape…" hint="Aparecen al final de la cotización para que tu cliente sepa cómo pagarte." {...register('bankInfo')} />
           <div className="flex justify-end border-t border-line pt-6">
             <Button type="submit" loading={update.isPending} icon={<Check className="size-5" aria-hidden="true" />} className="w-full sm:w-auto sm:min-w-52">
-              Guardar
+              {returnTo ? 'Guardar y volver' : 'Guardar'}
             </Button>
           </div>
         </form>
